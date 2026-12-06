@@ -1,0 +1,22 @@
+{
+ "name": "KAlintech OCELLUS 2 (our own triangulation lidar) on pan stepper",
+ "price": "about £55-70 in parts (estimate)",
+ "mode": "rotating_2d",
+ "_design": "650 nm Class 2 dot laser (<1 mW) + 16 mm lens + TSL1401 128-px line sensor, 80 mm baseline, RP2040, spun at 5 rev/s, ~1500 samples/s (the firmware: 3 TSL1401 readouts + 2 exposures per sample). Range noise from z^2 * (1/8 px centroid) / (f * b): ~6 mm at 1 m, 25 mm at 2 m, 100 mm at 4 m.",
+ "rev_hz": 5,
+ "samples_per_rev": 300,
+ "range_sigma_mm": 3,
+ "range_sigma_per_m_mm": 0,
+ "range_sigma_per_m2_mm": 6.25,
+ "min_range": 0.12,
+ "max_range": 5.0,
+ "dark_max_range": 2.5,
+ "dropout": 0.02,
+ "beam_divergence_deg": 0.3,
+ "pan_step_deg": 0.75,
+ "settle_s": 0.55,
+ "revs_per_slice": 2,
+ "pan_error_deg": 0.05,
+ "bin_max": 4,
+ "cleanup": true
+}

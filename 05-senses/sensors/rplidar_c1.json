@@ -1,0 +1,19 @@
+{
+ "name": "Slamtec RPLIDAR C1 on pan stepper",
+ "price": "about $69 (no UK stock price found)",
+ "mode": "rotating_2d",
+ "rev_hz": 10,
+ "samples_per_rev": 500,
+ "range_sigma_mm": 15,
+ "range_sigma_per_m_mm": 2.5,
+ "min_range": 0.15,
+ "max_range": 12.0,
+ "dark_max_range": 6.0,
+ "dropout": 0.012,
+ "beam_divergence_deg": 0.8,
+ "pan_step_deg": 0.75,
+ "settle_s": 0.55,
+ "revs_per_slice": 2,
+ "pan_error_deg": 0.03,
+ "cleanup": true
+}

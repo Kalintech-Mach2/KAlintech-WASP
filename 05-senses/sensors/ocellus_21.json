@@ -1,0 +1,22 @@
+{
+ "name": "KAlintech OCELLUS 2.1 (triangulation, upgraded) on pan stepper",
+ "price": "about £85-110 in parts (estimate)",
+ "mode": "rotating_2d",
+ "_design": "OCELLUS 2 upgraded: baseline 80 -> 160 mm, f/1.4 lens instead of f/2.8 (4x the light), 650 nm 10 nm bandpass filter, external ~2 MS/s ADC read by DMA. K = 16 mm * 160 mm / 63.5 um = 40.3 m*px; centroid ~1/12 px with the extra light -> ~2 mm at 1 m, 33 mm at 4 m, 74 mm at 6 m. Min range rises to ~0.33 m (the wide baseline sees close things off the edge of the sensor).",
+ "rev_hz": 5,
+ "samples_per_rev": 600,
+ "range_sigma_mm": 2,
+ "range_sigma_per_m_mm": 0,
+ "range_sigma_per_m2_mm": 2.07,
+ "min_range": 0.33,
+ "max_range": 7.0,
+ "dark_max_range": 4.0,
+ "dropout": 0.015,
+ "beam_divergence_deg": 0.3,
+ "pan_step_deg": 0.5,
+ "settle_s": 0.45,
+ "revs_per_slice": 2,
+ "pan_error_deg": 0.04,
+ "bin_max": 4,
+ "cleanup": true
+}

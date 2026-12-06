@@ -39,6 +39,25 @@ The hard part is the bit in between.
 | Gesture tracker (laptop prototype) | Gesture Studio and Gesture Link built, tested against a simulated drone |
 | Hardware bring-up | not started |
 | First flight | not started (we would like this one to go well) |
+| Senses: OCELLUS lidar, SENTRY radar, COMB mapping, QUEEN brain | all simulated, 75 tests passing; OCELLUS firmware written, hardware not built yet |
+
+## The senses
+
+A drone that only does what you wave at it is half a drone. The other half is knowing what is
+around it, so we are building its senses ourselves, sensor hardware included, and naming them after
+the parts of a real wasp that do the same job:
+
+| | What it is |
+|---|---|
+| **OCELLUS** | our own lidar: laser, optics, Pico firmware, calibration (named after the wasp's three extra eyes) |
+| **SENTRY** | radar tracker that finds and follows anything moving (guard wasps watch the nest entrance) |
+| **COMB** | builds a 3D map of the room (the comb is the structure of the nest) |
+| **QUEEN** | the brain: the radar points the lidar, and the lidar decides whether it is a person or a dog |
+
+![QUEEN](05-senses/docs/img/queen.png)
+
+All of it runs in simulation for now. Everything about it, including what did not work, is in
+[`05-senses/`](05-senses).
 
 ## FAQ
 
@@ -81,6 +100,7 @@ Targets: total mass under 100 g (the budget says about 52 g) and a drone parts b
 - `02-cad/` Fusion 360 exports
 - `03-firmware/` ESP32 flight controller code
 - `04-tracker/` gesture tracker code
+- `05-senses/` the drone's senses: OCELLUS lidar, SENTRY radar, COMB mapping, QUEEN brain
 - `docs/build-log/` dated notes
 - `tools/` helper scripts, including `wasp-sync.sh`
 - `docs/decisions/` why each big design choice was made

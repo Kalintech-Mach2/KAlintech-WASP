@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAlintech SENTRY</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M8 2 14 14H2z%27 fill=%27%234fd1c5%27/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #121821; --panel2: #18202b; --line: #243040; --text: #d7e0ea;
+    --dim: #7d8b9a; --accent: #4fd1c5; --low: #3fb950; --med: #e3b341; --high: #f85149;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .app { display: grid; grid-template-columns: 1fr 400px; height: 100vh; }
+  .scope { position: relative; border-right: 1px solid var(--line); min-width: 0; }
+  #ppi { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .overlay { position: absolute; top: 12px; left: 14px; pointer-events: none; }
+  .title { font-weight: 700; letter-spacing: .08em; font-size: 15px; }
+  .title span { color: var(--accent); }
+  .sub { color: var(--dim); font-family: var(--mono); font-size: 12px; margin-top: 2px; }
+  .legend { position: absolute; bottom: 10px; left: 14px; color: var(--dim); font-size: 11px; display: flex; gap: 14px; flex-wrap: wrap; pointer-events: none; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .hint { position: absolute; top: 12px; right: 14px; color: var(--dim); font-size: 11px; text-align: right; pointer-events: none; }
+  .side { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .card h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+  .banner { border-radius: 8px; padding: 12px 14px; border: 1px solid var(--line); background: var(--panel); transition: background .3s; }
+  .banner .lvl { font-weight: 800; font-size: 20px; letter-spacing: .06em; }
+  .banner .what { font-family: var(--mono); margin-top: 2px; }
+  .banner .why { color: var(--dim); margin-top: 4px; }
+  .banner.HIGH { background: #3a1214; border-color: var(--high); }
+  .banner.HIGH .lvl { color: var(--high); }
+  .banner.MEDIUM { background: #33290f; border-color: var(--med); }
+  .banner.MEDIUM .lvl { color: var(--med); }
+  .banner.LOW .lvl { color: var(--low); }
+  .banner.CLEAR .lvl { color: var(--dim); }
+  .banner.flash { animation: flash .5s 3; }
+  @keyframes flash { 50% { background: #7a1c1f; } }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  th { text-align: right; color: var(--dim); font-weight: 500; font-family: system-ui, sans-serif; font-size: 11px; padding: 2px 4px; }
+  td { text-align: right; padding: 4px; border-top: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--panel2); }
+  tr.aimed td:first-child::after { content: " ◎"; color: var(--accent); }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); width: 54px; display: inline-block; vertical-align: middle; overflow: hidden; }
+  .bar b { display: block; height: 100%; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .tile { background: var(--panel2); border-radius: 6px; padding: 7px 8px; }
+  .tile .v { font-family: var(--mono); font-size: 17px; font-weight: 600; }
+  .tile .k { color: var(--dim); font-size: 10.5px; }
+  .tile.wide { grid-column: span 3; display: flex; justify-content: space-between; align-items: baseline; }
+  .good { color: var(--low); } .bad { color: var(--high); } .meh { color: var(--med); }
+  #chart { width: 100%; height: 90px; display: block; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .controls label { color: var(--dim); font-size: 11px; display: block; margin-bottom: 3px; }
+  select, button, input[type=range] { width: 100%; }
+  select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.primary { background: #3a1214; border-color: var(--high); }
+  .checks { grid-column: span 2; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .checks label { display: flex; align-items: center; gap: 4px; color: var(--text); font-size: 12px; margin: 0; cursor: pointer; }
+  .mount { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-family: var(--mono); }
+  .mount div span { display: block; color: var(--dim); font-family: system-ui, sans-serif; font-size: 10.5px; }
+  .log { font-family: var(--mono); font-size: 11.5px; max-height: 210px; overflow-y: auto; }
+  .log div { padding: 2px 0; border-top: 1px solid var(--line); }
+  .log .t { color: var(--dim); margin-right: 6px; }
+  .log .alert { color: var(--high); } .log .warn { color: var(--med); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--high); margin-right: 6px; }
+  .dot.on { background: var(--low); }
+  .muted { color: var(--dim); }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; height: auto; } .scope { height: 70vh; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="scope">
+    <canvas id="ppi"></canvas>
+    <div class="overlay">
+      <div class="title">KALINTECH <span>SENTRY</span></div>
+      <div class="sub" id="sub">connecting…</div>
+    </div>
+    <div class="hint">click a track to lock · A = auto<br>space = pause · I = spawn intruder</div>
+    <div class="legend">
+      <span><i style="background:var(--low)"></i>low</span>
+      <span><i style="background:var(--med)"></i>medium</span>
+      <span><i style="background:var(--high)"></i>high</span>
+      <span><i style="background:#9fb3c8;width:5px;height:5px"></i>raw detection</span>
+      <span><i style="background:none;border:1px solid #6c7d63;border-radius:0;transform:rotate(45deg)"></i>truth (sim only)</span>
+      <span><i style="background:rgba(79,209,197,.5);border-radius:0;height:3px"></i>mount beam</span>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="banner CLEAR" id="banner">
+      <div class="lvl" id="b-lvl">CLEAR</div>
+      <div class="what" id="b-what">No confirmed tracks</div>
+      <div class="why" id="b-why">&nbsp;</div>
+    </div>
+
+    <div class="card">
+      <h3>Tracks <span class="muted" id="ntracks"></span></h3>
+      <table>
+        <thead><tr><th>ID</th><th>Range</th><th>Brg</th><th>Speed</th><th>Closing</th><th>CPA</th><th>Threat</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Mount <span id="mode" class="muted"></span></h3>
+      <div class="mount">
+        <div><span>Angle</span><b id="m-ang">–</b></div>
+        <div><span>Error</span><b id="m-err">–</b></div>
+        <div><span>Steps</span><b id="m-steps">–</b></div>
+        <div><span>Status</span><b id="m-on">–</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Performance <span class="muted">last 5 s</span></h3>
+      <div class="tiles">
+        <div class="tile wide"><div><div class="k">Tracked error vs raw radar</div><div class="v" id="s-err">–</div></div><div class="v good" id="s-imp"></div></div>
+        <div class="tile"><div class="v" id="s-cov">–</div><div class="k">coverage</div></div>
+        <div class="tile"><div class="v" id="s-ids">–</div><div class="k">ID changes</div></div>
+        <div class="tile"><div class="v" id="s-false">–</div><div class="k">false tracks</div></div>
+        <div class="tile"><div class="v" id="s-on">–</div><div class="k">on target</div></div>
+        <div class="tile"><div class="v" id="s-ms">–</div><div class="k">ms / scan</div></div>
+        <div class="tile"><div class="v" id="s-clut">–</div><div class="k">clutter hits</div></div>
+      </div>
+      <canvas id="chart"></canvas>
+      <div class="muted" style="font-size:11px">— <span style="color:#9fb3c8">raw</span> vs <span style="color:var(--accent)">tracked</span> position error (m)</div>
+    </div>
+
+    <div class="card">
+      <h3>Controls</h3>
+      <div class="controls">
+        <div><label>Scenario</label><select id="scenario"></select></div>
+        <div><label>Speed</label><select id="speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select></div>
+        <div><label>Sensor noise <span id="noise-v">x1.0</span></label><input type="range" id="noise" min="0.5" max="3" step="0.1" value="1"></div>
+        <div><label>&nbsp;</label><button class="primary" id="spawn">Spawn intruder</button></div>
+        <button id="pause">Pause</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><button id="step">Step</button><button id="auto">Auto</button><button id="reset">Reset</button></div>
+        <div class="checks">
+          <label><input type="checkbox" id="l-dets" checked>raw detections</label>
+          <label><input type="checkbox" id="l-truth" checked>truth</label>
+          <label><input type="checkbox" id="l-tent">tentative</label>
+          <label><input type="checkbox" id="l-trail" checked>trails</label>
+          <label><input type="checkbox" id="l-ell" checked>uncertainty</label>
+          <label><input type="checkbox" id="l-sound">alert sound</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Event log</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COL = { LOW: '#3fb950', MEDIUM: '#e3b341', HIGH: '#f85149' };
+let S = null, lastSeq = 0, geo = null, connected = false;
+
+// ---------------------------------------------------------------- network
+function post(body) {
+  return fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => r.json()).then(j => { if (!j.ok) console.warn(j.error); });
+}
+function connect() {
+  const es = new EventSource('/stream');
+  es.onopen = () => { connected = true; };
+  es.onmessage = ev => { S = JSON.parse(ev.data); render(); };
+  es.onerror = () => { connected = false; $('sub').innerHTML = '<span class="dot"></span>connection lost, retrying…'; };
+}
+
+// ---------------------------------------------------------------- scope drawing
+const ppi = $('ppi'), ctx = ppi.getContext('2d');
+function fit(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) {
+    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+  }
+  return [r.width, r.height, d];
+}
+function niceStep(R) { for (const s of [0.5, 1, 2, 5, 10, 20]) if (R / s <= 7) return s; return 50; }
+
+function drawScope() {
+  const [w, h, d] = fit(ppi);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const R = S.sensor.max_range, half = S.sensor.fov / 2 * Math.PI / 180;
+  const pad = 46, ox = w / 2;
+  const sx = half < Math.PI / 2 ? (w / 2 - pad) / (R * Math.sin(half)) : (w / 2 - pad) / R;
+  const s = Math.min((h - 2 * pad - 40) / R, sx);
+  const oy = Math.min(h - pad, (h + R * s) / 2 + 10);   // centre the fan vertically
+  const P = (x, y) => [ox + x * s, oy - y * s];
+  geo = { P, s, ox, oy };
+  const a0 = -Math.PI / 2 - half, a1 = -Math.PI / 2 + half;
+
+  // field of view
+  ctx.fillStyle = 'rgba(79,209,197,0.035)';
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, R * s, a0, a1); ctx.closePath(); ctx.fill();
+  // protected zone
+  ctx.fillStyle = 'rgba(248,81,73,0.10)'; ctx.strokeStyle = 'rgba(248,81,73,0.5)'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, S.zone * s, a0, a1); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.setLineDash([]);
+  // rings
+  const step = niceStep(R);
+  ctx.strokeStyle = '#1f2a36'; ctx.fillStyle = '#5c6b7a'; ctx.font = '11px ui-monospace, Menlo, monospace';
+  for (let r = step; r <= R + 1e-6; r += step) {
+    ctx.beginPath(); ctx.arc(ox, oy, r * s, a0, a1); ctx.stroke();
+    const [lx, ly] = P(r * Math.sin(half), r * Math.cos(half));
+    ctx.fillText(r + ' m', lx + 6, ly + 12);
+  }
+  // bearing lines
+  for (let b = -180; b <= 180; b += 30) {
+    const a = b * Math.PI / 180; if (Math.abs(a) > half + 1e-6) continue;
+    const [ex, ey] = P(R * Math.sin(a), R * Math.cos(a));
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+    const lb = (b > 0 ? '+' : '') + b + '°'; ctx.fillText(lb, ex + Math.sin(a) * 14 - ctx.measureText(lb).width / 2, ey - Math.cos(a) * 12 - 2);
+  }
+  ctx.strokeStyle = '#2d3b4b'; ctx.beginPath(); ctx.moveTo(ox, oy);
+  ctx.arc(ox, oy, R * s, a0, a1); ctx.closePath(); ctx.stroke();
+
+  // mount beam
+  const m = S.mount, ma = m.angle * Math.PI / 180, bw = m.beam / 2 * Math.PI / 180;
+  const grd = ctx.createRadialGradient(ox, oy, 0, ox, oy, R * s);
+  grd.addColorStop(0, 'rgba(79,209,197,0.45)'); grd.addColorStop(1, 'rgba(79,209,197,0.02)');
+  ctx.fillStyle = grd; ctx.beginPath(); ctx.moveTo(ox, oy);
+  ctx.arc(ox, oy, R * s, -Math.PI / 2 + ma - bw, -Math.PI / 2 + ma + bw); ctx.closePath(); ctx.fill();
+  if (m.aim_uid != null) {
+    const ca = m.cmd * Math.PI / 180, [cx, cy] = P(R * Math.sin(ca), R * Math.cos(ca));
+    ctx.strokeStyle = 'rgba(79,209,197,0.35)'; ctx.setLineDash([2, 5]);
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // truth
+  if ($('l-truth').checked) {
+    ctx.strokeStyle = '#6c7d63'; ctx.fillStyle = '#6c7d63'; ctx.font = '10px system-ui';
+    for (const [x, y, kind] of S.truth) {
+      const [px, py] = P(x, y);
+      ctx.beginPath(); ctx.moveTo(px, py - 6); ctx.lineTo(px + 6, py); ctx.lineTo(px, py + 6); ctx.lineTo(px - 6, py); ctx.closePath(); ctx.stroke();
+      ctx.fillText(kind, px + 8, py + 12);
+    }
+  }
+  // raw detections
+  if ($('l-dets').checked) {
+    ctx.fillStyle = '#9fb3c8';
+    for (const [x, y] of S.dets) { const [px, py] = P(x, y); ctx.beginPath(); ctx.arc(px, py, 2.2, 0, 7); ctx.fill(); }
+  }
+  // tracks
+  for (const t of S.tracks) {
+    const conf = t.status === 'confirmed';
+    if (!conf && !$('l-tent').checked) continue;
+    const [px, py] = P(t.x, t.y);
+    const col = t.oov ? '#7d8b9a' : conf && t.threat ? COL[t.threat.level] : '#556270';
+    if ($('l-trail').checked && t.trail.length > 1) {
+      ctx.strokeStyle = col + '66'; ctx.lineWidth = 1.5; ctx.beginPath();
+      t.trail.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); });
+      ctx.stroke(); ctx.lineWidth = 1;
+    }
+    if ($('l-ell').checked && conf) {
+      const [ea, eb, ang] = t.ell;
+      ctx.strokeStyle = col + '88'; ctx.beginPath();
+      ctx.ellipse(px, py, Math.max(ea * s, 2), Math.max(eb * s, 2), -ang, 0, 7); ctx.stroke();
+    }
+    if (conf && !t.oov) {
+      // 1-second velocity vector
+      const [vx, vy] = P(t.x + t.vx, t.y + t.vy);
+      ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(vx, vy); ctx.stroke();
+      // predicted closest approach
+      const th = t.threat;
+      if (th && th.closing > 0.05 && th.t_cpa < 5 && th.d_cpa < S.zone * 2) {
+        const [cx, cy] = P(t.x + t.vx * th.t_cpa, t.y + t.vy * th.t_cpa);
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = col + 'aa';
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = col; ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.arc(px, py, conf ? 6 : 4, 0, 7);
+    if (t.coasting) { ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]); } else ctx.fill();
+    if (conf) {
+      ctx.font = '600 12px ui-monospace, Menlo, monospace'; ctx.fillStyle = t.oov ? '#7d8b9a' : '#d7e0ea';
+      ctx.fillText(t.label + (t.oov ? ' (out of view)' : ''), px + 9, py - 8);
+    }
+    if (t.uid === m.aim_uid) {
+      const on = m.on_target, k = 13;
+      ctx.strokeStyle = on ? '#4fd1c5' : '#4fd1c577'; ctx.lineWidth = 1.5;
+      for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.beginPath(); ctx.moveTo(px + dx * k, py + dy * (k - 5)); ctx.lineTo(px + dx * k, py + dy * k); ctx.lineTo(px + dx * (k - 5), py + dy * k); ctx.stroke();
+      }
+      ctx.lineWidth = 1;
+      if (on) { ctx.fillStyle = '#4fd1c5'; ctx.font = '600 10px system-ui'; ctx.fillText(m.locked_uid != null ? 'LOCK' : 'TRACK', px - 13, py + k + 12); }
+    }
+  }
+  // sensor
+  ctx.fillStyle = '#4fd1c5'; ctx.beginPath(); ctx.moveTo(ox, oy - 8); ctx.lineTo(ox + 7, oy + 5); ctx.lineTo(ox - 7, oy + 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5c6b7a'; ctx.font = '11px system-ui'; ctx.fillText(S.sensor.name, ox + 12, oy + 4);
+}
+
+ppi.addEventListener('click', e => {
+  if (!S || !geo) return;
+  const r = ppi.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = null, bd = 22;
+  for (const t of S.tracks) {
+    if (t.status !== 'confirmed') continue;
+    const [px, py] = geo.P(t.x, t.y), dd = Math.hypot(px - mx, py - my);
+    if (dd < bd) { bd = dd; best = t; }
+  }
+  post({ cmd: 'lock', uid: best ? best.uid : null });
+});
+
+// ---------------------------------------------------------------- chart
+function drawChart() {
+  const c = $('chart'), g = c.getContext('2d'), [w, h, d] = fit(c);
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const pts = S.series.filter(p => p[1] != null);
+  if (pts.length < 2) return;
+  const ymax = Math.max(...pts.map(p => Math.max(p[1] || 0, p[2] || 0))) * 1.15 || 1;
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
+  const X = t => 30 + (t - t0) / Math.max(t1 - t0, 1e-6) * (w - 36), Y = v => h - 14 - v / ymax * (h - 22);
+  g.strokeStyle = '#243040'; g.fillStyle = '#5c6b7a'; g.font = '10px ui-monospace, monospace';
+  for (const v of [0, ymax / 2, ymax]) { g.beginPath(); g.moveTo(30, Y(v)); g.lineTo(w - 4, Y(v)); g.stroke(); g.fillText(v.toFixed(2), 0, Y(v) + 3); }
+  for (const [i, col] of [[1, '#9fb3c8'], [2, '#4fd1c5']]) {
+    g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); let started = false;
+    for (const p of pts) { if (p[i] == null) continue; const a = X(p[0]), b = Y(p[i]); started ? g.lineTo(a, b) : g.moveTo(a, b); started = true; }
+    g.stroke();
+  }
+  g.lineWidth = 1;
+}
+
+// ---------------------------------------------------------------- side panel
+const fmt = (v, n = 1, u = '') => v == null ? '–' : v.toFixed(n) + u;
+function render() {
+  const st = S.stats, m = S.mount;
+  $('sub').innerHTML = `<span class="dot ${connected ? 'on' : ''}"></span>${S.scenario} · t=${S.t.toFixed(1)} s · ${S.sensor.rate} Hz · noise x${S.sensor.noise.toFixed(1)}${S.paused ? ' · PAUSED' : ''}${S.speed !== 1 ? ' · ' + S.speed + 'x' : ''}`;
+  drawScope(); drawChart();
+
+  const conf = S.tracks.filter(t => t.status === 'confirmed' && t.threat).sort((a, b) => b.threat.score - a.threat.score);
+  $('ntracks').textContent = conf.length + ' confirmed';
+  // banner
+  const b = $('banner'), top = conf[0];
+  const lvl = top ? top.threat.level : 'CLEAR';
+  b.classList.remove('LOW', 'MEDIUM', 'HIGH', 'CLEAR'); b.classList.add(lvl);
+  $('b-lvl').textContent = top ? `${lvl} · ${top.label}` : 'CLEAR';
+  $('b-what').textContent = top ? `${fmt(top.threat.range, 1, ' m')} at ${fmt(top.threat.az_deg, 0, '°')} · ${top.threat.speed_class} · score ${top.threat.score.toFixed(0)}` : 'No confirmed tracks';
+  $('b-why').textContent = top ? top.threat.reasons.join(' · ') : ' ';
+  // table
+  $('tbody').innerHTML = conf.map(t => {
+    const th = t.threat, cpa = th.closing > 0.05 && th.t_cpa < 30 ? `${th.d_cpa.toFixed(1)}m/${th.t_cpa.toFixed(1)}s` : '–';
+    return `<tr class="row ${t.uid === m.aim_uid ? 'aimed' : ''}" data-uid="${t.uid}">
+      <td style="color:${t.oov ? '#7d8b9a' : COL[th.level]}">${t.label}${t.oov ? ' <span class="muted">held</span>' : ''}</td><td>${fmt(th.range, 1)}</td><td>${fmt(th.az_deg, 0, '°')}</td>
+      <td>${fmt(th.speed, 1)}</td><td class="${th.closing > 0.15 ? 'bad' : ''}">${fmt(th.closing, 1)}</td><td>${cpa}</td>
+      <td><span class="bar"><b style="width:${th.score}%;background:${COL[th.level]}"></b></span></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="muted">nothing tracked</td></tr>';
+  document.querySelectorAll('tr.row').forEach(r => r.onclick = () => post({ cmd: 'lock', uid: +r.dataset.uid }));
+  // mount
+  const aimed = S.tracks.find(t => t.uid === m.aim_uid);
+  $('mode').textContent = m.locked_uid != null ? `LOCKED ${aimed ? aimed.label : ''}` : aimed ? `AUTO → ${aimed.label}` : 'IDLE';
+  $('m-ang').textContent = fmt(m.angle, 1, '°'); $('m-err').textContent = fmt(m.err, 1, '°'); $('m-steps').textContent = m.steps;
+  $('m-on').innerHTML = aimed ? (m.on_target ? '<span class="good">ON</span>' : '<span class="meh">SLEW</span>') : '<span class="muted">–</span>';
+  // stats
+  $('s-err').innerHTML = `${fmt(st.trk_rmse, 3)} <span class="muted">vs ${fmt(st.raw_rmse, 3)} m</span>`;
+  $('s-imp').textContent = st.improvement == null ? '' : Math.abs(st.improvement).toFixed(0) + (st.improvement >= 0 ? '% better' : '% worse');
+  $('s-imp').className = 'v ' + (st.improvement > 0 ? 'good' : 'bad');
+  $('s-cov').textContent = fmt(st.coverage, 0, '%');
+  $('s-ids').textContent = st.id_changes; $('s-ids').className = 'v ' + (st.id_changes ? 'meh' : 'good');
+  $('s-false').textContent = st.false_tracks; $('s-false').className = 'v ' + (st.false_tracks ? 'bad' : 'good');
+  $('s-on').textContent = fmt(st.on_target, 0, '%'); $('s-ms').textContent = fmt(st.proc_ms, 2); $('s-clut').textContent = st.clutter;
+  // controls state
+  $('pause').textContent = S.paused ? 'Resume' : 'Pause';
+  if (document.activeElement !== $('speed')) $('speed').value = String(S.speed);
+  const sel = $('scenario');
+  if (!sel.options.length) for (const [k, v] of Object.entries(S.scenarios)) sel.add(new Option(k, k));
+  if (document.activeElement !== sel) { sel.value = S.scenario; sel.title = S.scenarios[S.scenario]; }
+  if (document.activeElement !== $('noise')) { $('noise').value = S.sensor.noise; $('noise-v').textContent = 'x' + S.sensor.noise.toFixed(1); }
+  if ($('l-truth').checked !== S.show_truth && document.activeElement !== $('l-truth')) $('l-truth').checked = S.show_truth;
+  // events + alerts
+  const fresh = S.events.filter(e => e.seq > lastSeq);
+  if (fresh.length) {
+    if (lastSeq && fresh.some(e => e.level === 'alert')) alertUser(fresh.filter(e => e.level === 'alert').pop());
+    lastSeq = S.events[S.events.length - 1].seq;
+    $('log').innerHTML = S.events.slice().reverse().map(e => `<div class="${e.level}"><span class="t">${e.t.toFixed(1)}s</span>${e.msg}</div>`).join('');
+  }
+}
+
+let audio = null;
+function alertUser(ev) {
+  const b = $('banner'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+  if ($('l-sound').checked) {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.18].forEach(dt => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 880; o.type = 'square'; g.gain.value = 0.06;
+      o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + dt); o.stop(audio.currentTime + dt + 0.12);
+    });
+  }
+  if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('KAlintech SENTRY', { body: ev.msg });
+}
+
+// ---------------------------------------------------------------- controls
+$('scenario').onchange = e => post({ cmd: 'scenario', name: e.target.value });
+$('speed').onchange = e => post({ cmd: 'speed', value: +e.target.value });
+$('noise').oninput = e => { $('noise-v').textContent = 'x' + (+e.target.value).toFixed(1); };
+$('noise').onchange = e => post({ cmd: 'noise', scale: +e.target.value });
+$('spawn').onclick = () => post({ cmd: 'spawn' });
+$('pause').onclick = () => post({ cmd: 'pause' });
+$('step').onclick = () => post({ cmd: 'step' });
+$('auto').onclick = () => post({ cmd: 'lock', uid: null });
+$('reset').onclick = () => post({ cmd: 'reset' });
+$('l-truth').onchange = e => post({ cmd: 'truth', value: e.target.checked });
+$('l-sound').onchange = e => {
+  if (e.target.checked && window.Notification && Notification.permission === 'default') Notification.requestPermission();
+};
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); post({ cmd: 'pause' }); }
+  if (e.key === 'i' || e.key === 'I') post({ cmd: 'spawn' });
+  if (e.key === 'a' || e.key === 'A') post({ cmd: 'lock', uid: null });
+});
+window.addEventListener('resize', () => S && render());
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+ "name": "KAlintech OCELLUS 3 (our own time-of-flight) on pan stepper",
+ "price": "about £120-180 in parts (estimate)",
+ "mode": "rotating_2d",
+ "_design": "Pulsed 905 nm laser diode (designed to stay Class 1), avalanche-photodiode receiver, TDC7200 time-to-digital chip (~55 ps resolution = 8 mm), leading-edge timing with amplitude ('walk') correction. 10 rev/s x 800 = 8000 pts/s. Error barely grows with range: ~20 mm + 1 mm/m. The hard part is the analog front end, not the code.",
+ "rev_hz": 10,
+ "samples_per_rev": 800,
+ "range_sigma_mm": 20,
+ "range_sigma_per_m_mm": 1.0,
+ "min_range": 0.3,
+ "max_range": 15.0,
+ "dark_max_range": 8.0,
+ "dropout": 0.02,
+ "beam_divergence_deg": 0.5,
+ "pan_step_deg": 0.5,
+ "settle_s": 0.45,
+ "revs_per_slice": 2,
+ "pan_error_deg": 0.04,
+ "bin_max": 4,
+ "cleanup": true
+}

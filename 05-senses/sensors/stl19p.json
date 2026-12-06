@@ -1,0 +1,19 @@
+{
+ "name": "LDRobot STL-19P (D500 kit) on pan stepper",
+ "price": "about £78",
+ "mode": "rotating_2d",
+ "rev_hz": 10,
+ "samples_per_rev": 450,
+ "range_sigma_mm": 10,
+ "range_sigma_per_m_mm": 2.0,
+ "min_range": 0.15,
+ "max_range": 12.0,
+ "dark_max_range": 6.0,
+ "dropout": 0.01,
+ "beam_divergence_deg": 0.6,
+ "pan_step_deg": 0.75,
+ "settle_s": 0.55,
+ "revs_per_slice": 2,
+ "pan_error_deg": 0.03,
+ "cleanup": true
+}

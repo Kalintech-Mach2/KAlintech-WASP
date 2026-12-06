@@ -1,0 +1,550 @@
+{
+ "name": "House - living room, kitchen, hallway, garden",
+ "device": [
+  0,
+  0,
+  1.05
+ ],
+ "truth": {
+  "width": 6.0,
+  "length": 7.0,
+  "height": 2.5
+ },
+ "objects": [
+  {
+   "type": "box",
+   "name": "floor",
+   "lo": [
+    -6,
+    -2,
+    -0.1
+   ],
+   "hi": [
+    9,
+    6.6,
+    0
+   ],
+   "material": "wood_floor"
+  },
+  {
+   "type": "box",
+   "name": "ground",
+   "lo": [
+    -6,
+    6.6,
+    -0.1
+   ],
+   "hi": [
+    9,
+    14,
+    0
+   ],
+   "material": "grass"
+  },
+  {
+   "type": "box",
+   "name": "ceiling",
+   "lo": [
+    -4.4,
+    -0.6,
+    2.5
+   ],
+   "hi": [
+    7.1,
+    6.6,
+    2.6
+   ],
+   "material": "ceiling"
+  },
+  {
+   "type": "box",
+   "name": "ceiling",
+   "lo": [
+    -4.4,
+    6.6,
+    2.5
+   ],
+   "hi": [
+    -3.0,
+    10.1,
+    2.6
+   ],
+   "material": "ceiling"
+  },
+  {
+   "type": "wall",
+   "name": "back wall",
+   "from": [
+    7,
+    -0.5
+   ],
+   "to": [
+    -3,
+    -0.5
+   ],
+   "height": 2.5
+  },
+  {
+   "type": "wall",
+   "name": "left wall",
+   "from": [
+    -3,
+    -0.5
+   ],
+   "to": [
+    -3,
+    10
+   ],
+   "height": 2.5,
+   "openings": [
+    {
+     "at": 5.0,
+     "width": 0.9,
+     "bottom": 0,
+     "top": 2.05
+    }
+   ]
+  },
+  {
+   "type": "wall",
+   "name": "front wall",
+   "from": [
+    -3,
+    6.5
+   ],
+   "to": [
+    7,
+    6.5
+   ],
+   "height": 2.5,
+   "material": "white_paint",
+   "openings": [
+    {
+     "at": 2.0,
+     "width": 2.0,
+     "bottom": 0.95,
+     "top": 2.1,
+     "glass": true
+    },
+    {
+     "at": 7.0,
+     "width": 1.2,
+     "bottom": 0.95,
+     "top": 2.1,
+     "glass": true
+    }
+   ]
+  },
+  {
+   "type": "wall",
+   "name": "kitchen partition",
+   "from": [
+    3,
+    6.5
+   ],
+   "to": [
+    3,
+    -0.5
+   ],
+   "height": 2.5,
+   "openings": [
+    {
+     "at": 2.5,
+     "width": 3.0,
+     "bottom": 0,
+     "top": 2.3
+    }
+   ]
+  },
+  {
+   "type": "wall",
+   "name": "kitchen side wall",
+   "from": [
+    7,
+    6.5
+   ],
+   "to": [
+    7,
+    -0.5
+   ],
+   "height": 2.5
+  },
+  {
+   "type": "wall",
+   "name": "hall outer",
+   "from": [
+    -4.3,
+    3.0
+   ],
+   "to": [
+    -4.3,
+    10.0
+   ],
+   "height": 2.5
+  },
+  {
+   "type": "wall",
+   "name": "hall end",
+   "from": [
+    -4.3,
+    10.0
+   ],
+   "to": [
+    -3.0,
+    10.0
+   ],
+   "height": 2.5
+  },
+  {
+   "type": "wall",
+   "name": "hall start",
+   "from": [
+    -3.0,
+    3.0
+   ],
+   "to": [
+    -4.3,
+    3.0
+   ],
+   "height": 2.5
+  },
+  {
+   "type": "box",
+   "name": "device shelf",
+   "lo": [
+    -0.25,
+    -0.5,
+    0.85
+   ],
+   "hi": [
+    0.25,
+    0.1,
+    0.88
+   ],
+   "material": "wood"
+  },
+  {
+   "type": "box",
+   "name": "mirror",
+   "lo": [
+    -3.0,
+    0.35,
+    0.6
+   ],
+   "hi": [
+    -2.99,
+    1.25,
+    1.9
+   ],
+   "material": "mirror"
+  },
+  {
+   "type": "item",
+   "item": "sofa",
+   "at": [
+    0,
+    6.5
+   ],
+   "rot": 180
+  },
+  {
+   "type": "item",
+   "item": "table",
+   "at": [
+    0,
+    4.2
+   ]
+  },
+  {
+   "type": "item",
+   "item": "tv_unit",
+   "at": [
+    -3.0,
+    2.5
+   ],
+   "rot": -90
+  },
+  {
+   "type": "item",
+   "item": "armchair",
+   "at": [
+    3.0,
+    4.9
+   ],
+   "rot": 90
+  },
+  {
+   "type": "item",
+   "item": "bookshelf",
+   "at": [
+    -2.3,
+    -0.5
+   ]
+  },
+  {
+   "type": "item",
+   "item": "plant",
+   "at": [
+    2.4,
+    5.8
+   ]
+  },
+  {
+   "type": "item",
+   "item": "floor_lamp",
+   "at": [
+    -1.65,
+    6.1
+   ]
+  },
+  {
+   "type": "box",
+   "name": "worktop",
+   "lo": [
+    6.4,
+    0,
+    0
+   ],
+   "hi": [
+    7,
+    5,
+    0.92
+   ],
+   "material": "kitchen"
+  },
+  {
+   "type": "box",
+   "name": "wall cupboards",
+   "lo": [
+    6.65,
+    0,
+    1.5
+   ],
+   "hi": [
+    7,
+    5,
+    2.2
+   ],
+   "material": "kitchen"
+  },
+  {
+   "type": "box",
+   "name": "fridge",
+   "lo": [
+    6.3,
+    5.2,
+    0
+   ],
+   "hi": [
+    7,
+    6.0,
+    1.85
+   ],
+   "material": "metal"
+  },
+  {
+   "type": "box",
+   "name": "island",
+   "lo": [
+    4.3,
+    1.8,
+    0
+   ],
+   "hi": [
+    5.3,
+    3.8,
+    0.92
+   ],
+   "material": "kitchen"
+  },
+  {
+   "type": "item",
+   "item": "table",
+   "at": [
+    4.8,
+    4.6
+   ],
+   "size": {
+    "w": 1.6,
+    "d": 1.0,
+    "h": 0.76
+   }
+  },
+  {
+   "type": "item",
+   "item": "chair",
+   "at": [
+    4.5,
+    4.12
+   ]
+  },
+  {
+   "type": "item",
+   "item": "chair",
+   "at": [
+    5.1,
+    6.08
+   ],
+   "rot": 180
+  },
+  {
+   "type": "item",
+   "item": "stairs",
+   "at": [
+    -3.7,
+    7.0
+   ]
+  },
+  {
+   "type": "item",
+   "item": "tree",
+   "at": [
+    1.6,
+    10.2
+   ]
+  },
+  {
+   "type": "item",
+   "item": "tree",
+   "at": [
+    -1.5,
+    11.5
+   ],
+   "size": {
+    "h": 3.2
+   }
+  },
+  {
+   "type": "box",
+   "name": "garden bench",
+   "lo": [
+    3.6,
+    9.0,
+    0
+   ],
+   "hi": [
+    5.2,
+    9.5,
+    0.45
+   ],
+   "material": "wood"
+  },
+  {
+   "type": "box",
+   "name": "garden shed",
+   "lo": [
+    -1.2,
+    8.6,
+    0
+   ],
+   "hi": [
+    1.2,
+    10.4,
+    2.2
+   ],
+   "material": "white_paint"
+  },
+  {
+   "type": "box",
+   "name": "shed roof",
+   "lo": [
+    -1.35,
+    8.45,
+    2.2
+   ],
+   "hi": [
+    1.35,
+    10.55,
+    2.3
+   ],
+   "material": "dark_wood"
+  },
+  {
+   "type": "box",
+   "name": "fence",
+   "lo": [
+    -6,
+    12.5,
+    0
+   ],
+   "hi": [
+    9,
+    12.55,
+    1.8
+   ],
+   "material": "dark_wood"
+  }
+ ],
+ "actors": {
+  "human": {
+   "kind": "human",
+   "patrol": [
+    [
+     -1.9,
+     2.0
+    ],
+    [
+     1.6,
+     2.0
+    ],
+    [
+     1.6,
+     3.7
+    ],
+    [
+     -1.9,
+     3.7
+    ]
+   ],
+   "sit": {
+    "at": [
+     -0.5,
+     6.0
+    ],
+    "rot": 180
+   },
+   "stand": {
+    "at": [
+     -1.0,
+     2.7
+    ],
+    "rot": 160
+   }
+  },
+  "dog": {
+   "kind": "dog",
+   "patrol": [
+    [
+     -0.8,
+     2.6
+    ],
+    [
+     0.8,
+     2.6
+    ],
+    [
+     0.8,
+     3.25
+    ],
+    [
+     -0.8,
+     3.25
+    ]
+   ],
+   "sit": {
+    "at": [
+     0.7,
+     1.5
+    ],
+    "rot": 180
+   },
+   "lie": {
+    "at": [
+     -1.5,
+     4.6
+    ],
+    "rot": 90
+   }
+  }
+ }
+}

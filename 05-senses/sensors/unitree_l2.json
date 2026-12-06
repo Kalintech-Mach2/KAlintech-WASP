@@ -1,0 +1,19 @@
+{
+ "name": "Unitree L2 4D lidar (fixed, no stepper)",
+ "price": "about \u00a3417",
+ "mode": "spinning_3d",
+ "points_per_s": 64000,
+ "duration_s": 5.0,
+ "fov_v_deg": [
+  -6,
+  90
+ ],
+ "range_sigma_mm": 20,
+ "range_sigma_per_m_mm": 0.5,
+ "min_range": 0.1,
+ "max_range": 30.0,
+ "dark_max_range": 15.0,
+ "dropout": 0.01,
+ "beam_divergence_deg": 0.3,
+ "note": "vertical field of view modelled as -6..+90 deg (spec: 96 deg total)"
+}

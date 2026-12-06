@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAlintech QUEEN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%276%27 fill=%27none%27 stroke=%27%23b892ff%27 stroke-width=%272%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%272.4%27 fill=%27%23b892ff%27/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#0a0d13; --panel:rgba(16,21,30,.9); --line:#242f3f; --text:#d9e2ec; --dim:#7f8c9b; --accent:#b892ff;
+          --human:#ffb547; --dog:#5ad1ff; --check:#c9d2dc; --radar:#ff5d6c;
+          --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); overflow:hidden;
+               font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  #view { position:fixed; inset:0; display:block; cursor:grab; }
+  #view.dragging { cursor:grabbing; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; backdrop-filter:blur(6px); }
+  .tl { position:fixed; top:12px; left:12px; padding:8px 12px; }
+  .title { font-weight:700; letter-spacing:.08em; font-size:15px; }
+  .title span { color:var(--accent); }
+  .sub { color:var(--dim); font-family:var(--mono); font-size:12px; margin-top:2px; }
+  .panel { position:fixed; top:12px; right:12px; width:320px; max-height:calc(100vh - 24px); overflow-y:auto; padding:12px; }
+  .panel h3 { margin:12px 0 8px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .panel h3:first-child { margin-top:0; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  button, select { width:100%; background:#171f2b; color:var(--text); border:1px solid var(--line); border-radius:6px;
+                   padding:6px 8px; font:inherit; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--accent); }
+  label.k { color:var(--dim); font-size:11px; display:block; margin-bottom:3px; }
+  input[type=range] { width:100%; }
+  .checks { display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0 8px; }
+  .checks label { display:flex; gap:4px; align-items:center; font-size:12px; cursor:pointer; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-family:var(--mono); font-size:12px; }
+  .stats span { color:var(--dim); font-family:system-ui,sans-serif; font-size:11px; display:block; }
+  .muted { color:var(--dim); font-size:11px; }
+  /* track cards */
+  .trk { border:1px solid var(--line); border-left:4px solid var(--check); border-radius:8px; padding:7px 9px; margin-bottom:6px;
+         cursor:pointer; background:#121923; }
+  .trk:hover { border-color:var(--accent); }
+  .trk.human { border-left-color:var(--human); } .trk.dog { border-left-color:var(--dog); }
+  .trk.locked { box-shadow:0 0 0 1px var(--accent) inset; }
+  .trk .top { display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+  .trk .id { font-family:var(--mono); font-weight:700; }
+  .trk .cls { font-weight:700; letter-spacing:.05em; font-size:12px; }
+  .trk.human .cls { color:var(--human); } .trk.dog .cls { color:var(--dog); } .trk.checking .cls { color:var(--check); }
+  .trk .line { color:var(--dim); font-size:12px; margin-top:2px; }
+  .trk .pbar { position:relative; height:6px; border-radius:3px; margin:6px 0 2px;
+               background:linear-gradient(90deg, var(--dog), #39424f 45%, #39424f 55%, var(--human)); }
+  .trk .pbar i { position:absolute; top:-3px; width:3px; height:12px; background:#fff; border-radius:2px; margin-left:-1px; }
+  .trk .tag { font-size:10px; font-family:var(--mono); padding:1px 5px; border-radius:4px; background:#2a2140; color:var(--accent); }
+  .empty { color:var(--dim); font-size:12px; padding:6px 0; }
+  /* floating labels */
+  #labels { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+  .lbl { position:absolute; transform:translate(-50%, -100%); white-space:nowrap; font-size:12px; padding:3px 7px; border-radius:6px;
+         background:rgba(10,13,19,.82); border:1px solid var(--check); font-family:var(--mono); }
+  .lbl b { font-family:system-ui,sans-serif; letter-spacing:.04em; }
+  .lbl.human { border-color:var(--human); } .lbl.human b { color:var(--human); }
+  .lbl.dog { border-color:var(--dog); } .lbl.dog b { color:var(--dog); }
+  .lbl .s { color:var(--dim); font-size:11px; display:block; }
+  .lbl.cued::after { content:"◉ lidar"; position:absolute; right:-2px; top:-15px; font-size:10px; color:var(--accent); }
+  /* log + help */
+  .log { position:fixed; left:12px; bottom:56px; width:470px; max-height:210px; overflow:hidden; padding:8px 10px; font-size:12px; }
+  .log div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .log .t { color:var(--dim); font-family:var(--mono); margin-right:6px; }
+  .log .alert { color:#ffcf7a; } .log .warn { color:#ff9aa5; }
+  .help { position:fixed; left:12px; bottom:12px; color:var(--dim); font-size:12px; padding:7px 10px; }
+  .help b { color:var(--text); font-family:var(--mono); font-weight:600; }
+  .mapping { position:fixed; left:50%; top:45%; transform:translate(-50%,-50%); width:340px; padding:16px; text-align:center; display:none; }
+  .bar { height:8px; background:#18202b; border-radius:4px; overflow:hidden; margin:10px 0 4px; }
+  .bar b { display:block; height:100%; width:0; background:linear-gradient(90deg,#6c4fd6,var(--accent)); transition:width .2s; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--dim); margin-top:4px; }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+<div class="card tl"><div class="title">KALINTECH <span>QUEEN</span></div><div class="sub" id="sub">connecting…</div></div>
+
+<div class="card mapping" id="mapping">
+  <div style="font-weight:600">Building the empty-room map</div>
+  <div class="muted">COMB scans the room once with nobody in it. Anything that isn't part of that map is new.</div>
+  <div class="bar"><b id="map-bar"></b></div>
+  <div class="muted" id="map-pct">0%</div>
+</div>
+
+<div class="card panel">
+  <h3>Tracks <span class="muted" style="text-transform:none;letter-spacing:0">· click to lock the lidar on one</span></h3>
+  <div id="tracks"><div class="empty">no tracks yet</div></div>
+  <div class="legend"><span><i style="background:var(--human)"></i>human</span><span><i style="background:var(--dog)"></i>dog</span>
+    <span><i style="background:var(--check)"></i>checking</span><span><i style="background:var(--radar)"></i>radar report</span></div>
+
+  <h3>Lidar</h3>
+  <div class="stats">
+    <div><span>Looking at</span><b id="l-cue">–</b></div>
+    <div><span>Aim (pan)</span><b id="l-pan">–</b></div>
+    <div><span>Mode</span><b id="l-mode">auto</b></div>
+    <div><span>Step time</span><b id="l-ms">–</b></div>
+  </div>
+  <div class="row" style="margin-top:8px"><button id="auto">Auto (share between tracks)</button><button id="pause">Pause</button></div>
+
+  <h3>Simulate</h3>
+  <div class="row">
+    <div><label class="k">Human</label><select id="act-human"></select></div>
+    <div><label class="k">Dog</label><select id="act-dog"></select></div>
+  </div>
+  <div class="row">
+    <div><label class="k">Room</label><select id="scene"></select></div>
+    <div><label class="k">Lidar</label><select id="sensor"></select></div>
+  </div>
+  <button id="apply">Apply room / lidar (rebuilds map)</button>
+
+  <h3>Score <span class="muted" style="text-transform:none;letter-spacing:0">· against sim truth</span></h3>
+  <div class="stats">
+    <div><span>Label correct</span><b id="m-acc">–</b></div>
+    <div><span>…when apart</span><b id="m-apart">–</b></div>
+    <div><span>Has a label</span><b id="m-dec">–</b></div>
+    <div><span>Lidar aim error</span><b id="m-aim">–</b></div>
+    <div><span>Time to ID human</span><b id="m-th">–</b></div>
+    <div><span>Time to ID dog</span><b id="m-td">–</b></div>
+  </div>
+
+  <h3>View</h3>
+  <label class="k">Lidar points fade after <span id="persist-v">2.0 s</span></label>
+  <input type="range" id="persist" min="0.3" max="5" step="0.1" value="2">
+  <div class="checks">
+    <label><input type="checkbox" id="c-map" checked>room map</label>
+    <label><input type="checkbox" id="c-bg">live room points</label>
+    <label><input type="checkbox" id="c-radar" checked>radar</label>
+    <label><input type="checkbox" id="c-plane" checked>lidar plane</label>
+    <label><input type="checkbox" id="c-bodies">true bodies (sim)</label>
+    <label><input type="checkbox" id="c-ceiling" checked>hide ceiling</label>
+  </div>
+  <div class="row" style="grid-template-columns:repeat(4,1fr)"><button id="v-over">Overview</button><button id="v-device">Device</button><button id="v-top">Top</button><button id="v-fly">Fly</button></div>
+</div>
+
+<div class="card log" id="log"></div>
+<div class="card help">drag to look · <b>WASD</b> move · <b>E</b>/<b>Q</b> up/down · <b>Shift</b> fast · scroll = speed · <b>O</b> overview · <b>F</b> device · <b>T</b> top</div>
+
+<script type="module">
+import * as THREE from '/vendor/three.module.min.js';
+const $ = id => document.getElementById(id);
+const COL = { human: 0xffb547, dog: 0x5ad1ff, checking: 0xc9d2dc };
+const W = (x, y, z) => new THREE.Vector3(x, z, -y);          // world (x right, y fwd, z up) -> three
+
+// ---------------------------------------------------------------- scene
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0d13);
+scene.fog = new THREE.Fog(0x0a0d13, 14, 30);
+const camera = new THREE.PerspectiveCamera(65, 1, 0.03, 200);
+camera.rotation.order = 'YXZ';
+const grid = new THREE.GridHelper(24, 48, 0x1c2633, 0x131a23);
+grid.position.set(1, 0.001, -4);
+scene.add(grid);
+
+const device = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 20), new THREE.MeshBasicMaterial({ color: 0xb892ff }));
+scene.add(device);
+let devicePos = [0, 0, 1.05];
+
+// room map (static)
+const mapGeo = new THREE.BufferGeometry();
+const mapMat = new THREE.PointsMaterial({ size: 0.02, vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false });
+const mapPts = new THREE.Points(mapGeo, mapMat); mapPts.frustumCulled = false; scene.add(mapPts);
+function ramp(t) {
+  t = Math.min(1, Math.max(0, t));
+  const s = [[0.10,0.16,0.40],[0.15,0.45,0.65],[0.25,0.60,0.50],[0.60,0.58,0.35],[0.62,0.38,0.40]];
+  const f = t * (s.length - 1), i = Math.min(s.length - 2, Math.floor(f)), u = f - i;
+  return s[i].map((a, k) => a + (s[i + 1][k] - a) * u);
+}
+async function loadMap() {
+  const f = new Float32Array(await (await fetch('/map')).arrayBuffer());
+  const n = f.length / 3, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    pos[i*3] = f[i*3]; pos[i*3+1] = f[i*3+2]; pos[i*3+2] = -f[i*3+1];
+    const c = ramp(f[i*3+2] / 2.5); col[i*3] = c[0]; col[i*3+1] = c[1]; col[i*3+2] = c[2];
+  }
+  mapGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  mapGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+}
+
+// live lidar points
+const liveGeo = new THREE.BufferGeometry();
+const livePts = new THREE.Points(liveGeo, new THREE.PointsMaterial({ size: 0.026, vertexColors: true, transparent: true, depthWrite: false }));
+livePts.frustumCulled = false; scene.add(livePts);
+
+// lidar scan plane + cue line
+const planeGroup = new THREE.Group();
+planeGroup.add(new THREE.Mesh(new THREE.CircleGeometry(4.8, 96),
+  new THREE.MeshBasicMaterial({ color: 0xb892ff, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false })));
+planeGroup.add(new THREE.LineLoop(new THREE.EdgesGeometry(new THREE.CircleGeometry(4.8, 96)),
+  new THREE.LineBasicMaterial({ color: 0xb892ff, transparent: true, opacity: 0.2 })));
+scene.add(planeGroup);
+const cueLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: 0xb892ff, dashSize: 0.12, gapSize: 0.08 }));
+scene.add(cueLine);
+
+// radar: field of view fan + recent reports
+const radarGroup = new THREE.Group(); scene.add(radarGroup);
+let radarFan = null;
+function buildFan(maxR, fovDeg) {
+  if (radarFan) radarGroup.remove(radarFan);
+  const pts = [new THREE.Vector3(0, 0, 0)];
+  for (let a = -fovDeg / 2; a <= fovDeg / 2 + 0.01; a += 3) {
+    const r = a * Math.PI / 180; pts.push(new THREE.Vector3(maxR * Math.sin(r), 0, -maxR * Math.cos(r)));
+  }
+  pts.push(new THREE.Vector3(0, 0, 0));
+  radarFan = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0xff5d6c, transparent: true, opacity: 0.25 }));
+  radarFan.position.copy(W(devicePos[0], devicePos[1], 0.01));
+  radarGroup.add(radarFan);
+}
+const ringGeo = new THREE.RingGeometry(0.07, 0.1, 24);
+const pings = [];                                        // {mesh, born}
+function addPing(x, y) {
+  const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xff5d6c, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.copy(W(x, y, 0.02));
+  radarGroup.add(m); pings.push({ mesh: m, born: performance.now() });
+}
+
+// tracks
+const trackObjs = new Map();                             // uid -> {box, ring, trail, arrow, label}
+function makeTrack(uid) {
+  const mat = new THREE.LineBasicMaterial({ color: COL.checking, transparent: true, opacity: 0.9 });
+  const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), mat);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.36, 40),
+    new THREE.MeshBasicMaterial({ color: COL.checking, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  const trail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COL.checking, transparent: true, opacity: 0.45 }));
+  const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.5, COL.checking, 0.12, 0.08);
+  const label = document.createElement('div'); label.className = 'lbl'; $('labels').appendChild(label);
+  scene.add(box, ring, trail, arrow);
+  const o = { box, ring, trail, arrow, label, cur: null };
+  trackObjs.set(uid, o);
+  return o;
+}
+function dropTrack(uid) {
+  const o = trackObjs.get(uid);
+  scene.remove(o.box, o.ring, o.trail, o.arrow); o.label.remove(); trackObjs.delete(uid);
+}
+
+// true bodies (simulation only)
+let bodies = null;
+async function pollBodies() {
+  if (!$('c-bodies').checked) { if (bodies) bodies.visible = false; return; }
+  const { tris } = await (await fetch('/actors')).json();
+  const pos = new Float32Array(tris.length);
+  for (let i = 0; i < tris.length; i += 3) { pos[i] = tris[i]; pos[i+1] = tris[i+2]; pos[i+2] = -tris[i+1]; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const e = new THREE.EdgesGeometry(g, 35);
+  if (!bodies) { bodies = new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.35 })); scene.add(bodies); }
+  else { bodies.geometry.dispose(); bodies.geometry = e; }
+  bodies.visible = true;
+}
+
+// ---------------------------------------------------------------- camera (same as COMB)
+let yaw = 0, pitch = 0, speed = 2.0;
+const keys = new Set();
+function lookFrom(from, at) {
+  camera.position.copy(W(...from));
+  const t = W(...at).sub(camera.position).normalize();
+  yaw = Math.atan2(-t.x, -t.z); pitch = Math.asin(t.y);
+}
+function view(name) {
+  if (name === 'device') { camera.position.copy(W(devicePos[0], devicePos[1] - 0.4, 1.6)); yaw = 0; pitch = -0.2; }
+  if (name === 'top') { camera.position.copy(W(0, 3.2, 11)); yaw = 0; pitch = -Math.PI / 2 + 0.001; }
+  if (name === 'overview') lookFrom([2.6, -1.2, 3.4], [-0.3, 3.6, 0.5]);
+}
+view('overview');
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.classList.add('dragging'); });
+addEventListener('mouseup', () => { dragging = false; canvas.classList.remove('dragging'); });
+function look(dx, dy) { yaw -= dx * 0.0035; pitch = Math.max(-1.57, Math.min(1.57, pitch - dy * 0.0035)); }
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement === canvas) return look(e.movementX, e.movementY);
+  if (!dragging) return; look(e.clientX - lastX, e.clientY - lastY); lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); speed = Math.min(20, Math.max(0.2, speed * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  keys.add(e.code);
+  if (e.code === 'KeyF') view('device'); if (e.code === 'KeyT') view('top'); if (e.code === 'KeyO') view('overview');
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+function moveCamera(dt) {
+  const fwd = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const v = new THREE.Vector3();
+  if (keys.has('KeyW') || keys.has('ArrowUp')) v.add(fwd);
+  if (keys.has('KeyS') || keys.has('ArrowDown')) v.sub(fwd);
+  if (keys.has('KeyD') || keys.has('ArrowRight')) v.add(right);
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) v.sub(right);
+  if (keys.has('KeyE') || keys.has('Space')) v.y += 1;
+  if (keys.has('KeyQ')) v.y -= 1;
+  if (v.lengthSq() > 0) camera.position.addScaledVector(v.normalize(), speed * (keys.has('ShiftLeft') ? 3 : 1) * dt);
+  camera.rotation.set(pitch, yaw, 0);
+}
+
+// ---------------------------------------------------------------- state
+let S = null, runId = null, CFG = null, busy = false, lastSeq = 0;
+const post = b => fetch('/api/cmd', { method: 'POST', body: JSON.stringify(b) }).then(poll);
+async function poll() {
+  if (busy) return; busy = true;
+  try { S = await (await fetch('/state')).json(); } catch { $('sub').textContent = 'connection lost, retrying…'; busy = false; return; }
+  busy = false;
+  if (S.run_id !== runId && S.status !== 'mapping') {
+    runId = S.run_id; devicePos = S.device; device.position.copy(W(...devicePos));
+    await loadMap(); buildFan(S.radar.max_range, S.radar.fov_deg);
+    for (const uid of [...trackObjs.keys()]) dropTrack(uid);
+    $('log').innerHTML = ''; lastSeq = 0;
+    if (document.activeElement !== $('scene')) $('scene').value = S.opts.scene;
+    if (document.activeElement !== $('sensor')) $('sensor').value = S.opts.sensor;
+  }
+  render();
+}
+const pct = v => v == null ? '–' : v.toFixed(0) + '%';
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function render() {
+  $('mapping').style.display = S.status === 'mapping' ? 'block' : 'none';
+  if (S.status === 'mapping') {
+    $('map-bar').style.width = (100 * S.mapping) + '%'; $('map-pct').textContent = (100 * S.mapping).toFixed(0) + '%';
+    $('sub').textContent = 'building room map…'; return;
+  }
+  for (const who of ['human', 'dog']) if (document.activeElement !== $('act-' + who)) $('act-' + who).value = S.actions[who];
+  const cue = S.tracks.find(t => t.cued);
+  $('sub').textContent = `${S.status.toUpperCase()} · ${S.tracks.length} track${S.tracks.length === 1 ? '' : 's'} · lidar on ${cue ? cue.label : 'sweep'} · ${S.lidar.name.split(' (')[0].split(' on pan')[0].replace('KAlintech ', '')}`;
+  $('l-cue').textContent = cue ? `${cue.label} · ${cue.az.toFixed(0)}°` : 'sweeping';
+  $('l-pan').textContent = S.sensor_mode === 'rotating_2d' ? S.pan_deg.toFixed(1) + '°' : '3D (all round)';
+  $('l-mode').textContent = S.lock_uid != null ? 'locked on T' + S.lock_uid : 'auto';
+  $('l-ms').textContent = S.step_ms + ' ms';
+  $('pause').textContent = S.paused ? 'Resume' : 'Pause';
+  const m = S.metrics;
+  $('m-acc').textContent = pct(m.accuracy_pct); $('m-apart').textContent = pct(m.accuracy_apart_pct); $('m-dec').textContent = pct(m.decided_pct);
+  $('m-aim').textContent = m.cue_err_deg == null ? '–' : m.cue_err_deg.toFixed(1) + '°';
+  $('m-th').textContent = m.time_to_id_s.human != null ? m.time_to_id_s.human + ' s' : '–';
+  $('m-td').textContent = m.time_to_id_s.dog != null ? m.time_to_id_s.dog + ' s' : '–';
+
+  // track cards
+  const list = $('tracks');
+  if (!S.tracks.length) list.innerHTML = '<div class="empty">no tracks yet: nothing moving in radar view</div>';
+  else list.innerHTML = S.tracks.map(t => {
+    const conf = t.cls === 'checking' ? '' : ` ${(100 * (t.cls === 'human' ? t.p_human : 1 - t.p_human)).toFixed(0)}%`;
+    const looked = t.cued ? 'lidar looking now' : t.looked_ago == null ? 'lidar not looked yet' : `looked ${t.looked_ago}s ago`;
+    const hint = t.cls === 'checking' && t.looked_ago != null && t.pts === 0 && t.cued ? ' · no lidar hits: out of its view?' : '';
+    return `<div class="trk ${t.cls}${t.locked ? ' locked' : ''}" data-uid="${t.uid}">
+      <div class="top"><span><span class="id">${t.label}</span> <span class="cls">${t.cls.toUpperCase()}${conf}</span></span>
+        ${t.locked ? '<span class="tag">LOCKED</span>' : t.cued ? '<span class="tag">◉ lidar</span>' : ''}</div>
+      <div class="line">${t.pose !== '-' ? cap(t.pose) + ' · ' : ''}${t.height != null ? t.height.toFixed(2) + ' m tall · ' : ''}${t.speed.toFixed(1)} m/s · ${t.range.toFixed(1)} m away</div>
+      <div class="pbar"><i style="left:${(100 * t.p_human).toFixed(0)}%"></i></div>
+      <div class="line" style="font-size:11px">${looked} · ${t.pts} pts${hint}${t.out_of_view ? ' · out of radar view' : ''}</div></div>`;
+  }).join('');
+  for (const el of list.querySelectorAll('.trk')) el.onclick = () => {
+    const uid = +el.dataset.uid; post({ cmd: 'lock', uid: S.lock_uid === uid ? null : uid });
+  };
+
+  // 3D tracks
+  const seen = new Set();
+  for (const t of S.tracks) {
+    seen.add(t.uid);
+    const o = trackObjs.get(t.uid) || makeTrack(t.uid);
+    o.cur = t;
+    const c = COL[t.cls];
+    o.box.material.color.setHex(c); o.ring.material.color.setHex(c); o.trail.material.color.setHex(c); o.arrow.setColor(c);
+    o.label.className = `lbl ${t.cls}${t.cued ? ' cued' : ''}`;
+    o.label.innerHTML = `${t.label} <b>${t.cls === 'checking' ? 'CHECKING…' : t.cls.toUpperCase()}</b>${t.cls === 'checking' ? '' :
+      ' ' + (100 * Math.max(t.p_human, 1 - t.p_human)).toFixed(0) + '%'}<span class="s">${t.pose !== '-' ? t.pose : 'radar only'}${t.height != null ? ' · ' + t.height.toFixed(2) + ' m' : ''}</span>`;
+    const tr = t.trail.map(([x, y]) => W(x, y, 0.02));
+    o.trail.geometry.dispose(); o.trail.geometry = new THREE.BufferGeometry().setFromPoints(tr);
+  }
+  for (const uid of [...trackObjs.keys()]) if (!seen.has(uid)) dropTrack(uid);
+
+  // radar pings
+  if ($('c-radar').checked) for (const d of S.dets) addPing(d.x, d.y);
+
+  // events
+  const box = $('log');
+  for (const e of S.events) if (e.seq > lastSeq) {
+    const d = document.createElement('div');
+    d.innerHTML = `<span class="t">${e.t.toFixed(1)}s</span><span class="${e.level}">${e.msg}</span>`;
+    box.prepend(d); lastSeq = e.seq;
+  }
+  while (box.children.length > 10) box.lastChild.remove();
+}
+
+// ---------------------------------------------------------------- live points
+let liveBusy = false;
+function ageFade(a) { return Math.max(0.15, 1 - a); }
+async function pollLive() {
+  if (liveBusy || !S || S.status === 'mapping') return;
+  liveBusy = true;
+  try {
+    const persist = +$('persist').value;
+    const f = new Float32Array(await (await fetch('/live?persist=' + persist)).arrayBuffer());
+    const n = f.length / 5, showBg = $('c-bg').checked;
+    const cls = {}; if (S) for (const t of S.tracks) cls[t.uid] = t.cls;
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      const tag = f[i*5+4], fade = ageFade(f[i*5+3] / persist);
+      let c;
+      if (tag < 0) { if (!showBg) continue; c = tag === -2 ? [0.8, 0.3, 0.9] : [0.45, 0.5, 0.58]; }
+      else if (tag === 0) c = [0.95, 0.95, 0.95];
+      else { const h = COL[cls[tag] || 'checking']; c = [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255]; }
+      pos[k*3] = f[i*5]; pos[k*3+1] = f[i*5+2]; pos[k*3+2] = -f[i*5+1];
+      col[k*3] = c[0] * fade; col[k*3+1] = c[1] * fade; col[k*3+2] = c[2] * fade; k++;
+    }
+    liveGeo.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, k * 3), 3));
+    liveGeo.setAttribute('color', new THREE.BufferAttribute(col.subarray(0, k * 3), 3));
+  } catch {} finally { liveBusy = false; }
+}
+
+// ---------------------------------------------------------------- controls
+fetch('/config').then(r => r.json()).then(c => {
+  CFG = c;
+  for (const who of ['human', 'dog']) for (const a of c.actions[who]) $('act-' + who).add(new Option(a, a));
+  for (const x of c.scenes) $('scene').add(new Option(x.name, x.key));
+  for (const x of c.sensors) $('sensor').add(new Option(x.name.split(' (')[0].split(' on pan')[0].replace('KAlintech ', ''), x.key));
+  if (S) { $('scene').value = S.opts.scene; $('sensor').value = S.opts.sensor; }
+});
+$('act-human').onchange = e => post({ cmd: 'actor', who: 'human', action: e.target.value });
+$('act-dog').onchange = e => post({ cmd: 'actor', who: 'dog', action: e.target.value });
+$('auto').onclick = () => post({ cmd: 'lock', uid: null });
+$('pause').onclick = () => post({ cmd: 'pause' });
+$('apply').onclick = () => post({ cmd: 'reset', scene: $('scene').value, sensor: $('sensor').value });
+$('persist').oninput = e => { $('persist-v').textContent = (+e.target.value).toFixed(1) + ' s'; };
+$('c-map').onchange = e => mapPts.visible = e.target.checked;
+$('c-radar').onchange = e => radarGroup.visible = e.target.checked;
+const hideCeiling = () => { renderer.clippingPlanes = $('c-ceiling').checked ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.3)] : []; };
+$('c-ceiling').onchange = hideCeiling; hideCeiling();
+$('v-over').onclick = () => view('overview'); $('v-device').onclick = () => view('device');
+$('v-top').onclick = () => view('top'); $('v-fly').onclick = () => canvas.requestPointerLock();
+
+// ---------------------------------------------------------------- frame loop
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+let last = performance.now();
+const tmp = new THREE.Vector3();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  moveCamera(dt);
+  // radar pings fade over 1.2 s
+  for (let i = pings.length - 1; i >= 0; i--) {
+    const a = (now - pings[i].born) / 1200;
+    if (a >= 1) { radarGroup.remove(pings[i].mesh); pings[i].mesh.material.dispose(); pings.splice(i, 1); continue; }
+    pings[i].mesh.material.opacity = 1 - a; pings[i].mesh.scale.setScalar(1 + a * 1.5);
+  }
+  // tracks: ease towards the latest estimate
+  let cuePos = null;
+  for (const o of trackObjs.values()) {
+    const t = o.cur; if (!t) continue;
+    const h = t.height != null ? Math.max(0.3, t.height) : 1.0;
+    const w = t.cls === 'dog' ? 0.75 : 0.55, d = t.cls === 'dog' ? 0.4 : 0.45;
+    const target = W(t.x, t.y, h / 2);
+    o.box.position.lerp(target, Math.min(1, dt * 10));
+    o.box.scale.lerp(new THREE.Vector3(w, h, d), Math.min(1, dt * 6));
+    o.box.rotation.y = Math.atan2(t.vx, t.vy) * (t.speed > 0.2 ? 1 : 0);
+    o.ring.position.set(o.box.position.x, 0.015, o.box.position.z);
+    o.arrow.position.set(o.box.position.x, 0.03, o.box.position.z);
+    const sp = Math.hypot(t.vx, t.vy);
+    o.arrow.visible = sp > 0.15;
+    if (sp > 0.15) { o.arrow.setDirection(new THREE.Vector3(t.vx, 0, -t.vy).normalize()); o.arrow.setLength(Math.min(1.5, 0.25 + sp * 0.6), 0.12, 0.08); }
+    tmp.set(o.box.position.x, o.box.position.y + o.box.scale.y / 2 + 0.08, o.box.position.z).project(camera);
+    const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
+    o.label.style.display = vis ? 'block' : 'none';
+    if (vis) { o.label.style.left = ((tmp.x + 1) / 2 * innerWidth) + 'px'; o.label.style.top = ((1 - tmp.y) / 2 * innerHeight) + 'px'; }
+    if (t.cued) cuePos = o.box.position.clone();
+  }
+  // lidar plane + cue line
+  if (S && S.status !== 'mapping') {
+    const psi = S.pan_deg * Math.PI / 180;
+    planeGroup.visible = $('c-plane').checked && S.sensor_mode === 'rotating_2d';
+    planeGroup.position.copy(device.position); planeGroup.rotation.set(0, Math.PI / 2 - psi, 0);
+    cueLine.visible = !!cuePos;
+    if (cuePos) { cueLine.geometry.setFromPoints([device.position, cuePos]); cueLine.computeLineDistances(); }
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setInterval(poll, 150);
+setInterval(pollLive, 120);
+setInterval(() => pollBodies().catch(() => {}), 200);
+poll();
+</script>
+</body>
+</html>
