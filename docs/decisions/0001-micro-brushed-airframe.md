@@ -30,7 +30,7 @@ Option B.
 - The 165 g design stays on the roadmap as version 2.
 
 ## How we will check it
-1. Weigh every part (budget in 01-simulation/wasp_budget.py).
+1. Weigh every part (budget in cocoon/flight/wasp_budget.py).
 2. Measure thrust and current per motor on a kitchen scale.
 3. Fly existing ESP-FC firmware first to prove the hardware, then our own firmware.
 4. Test the failsafe stages on the bench with the props off.

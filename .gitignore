@@ -8,3 +8,9 @@ secrets.*
 wasp-gestures*.json
 __pycache__/
 *.pyc
+.cache/
+.pytest_cache/
+ocellus_calib_emulator.json
+*.ply
+*.npy
+.venv/

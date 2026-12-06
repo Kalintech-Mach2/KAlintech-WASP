@@ -18,31 +18,31 @@ grab() { # glob  destination  text-that-must-be-inside
   fi
 }
 echo "Looking in $DL"
-grab 'index*.html'               04-tracker/gesture-studio/index.html              'WASP Gesture Studio'
-grab 'wasp-command-table*.json'  04-tracker/gesture-studio/wasp-command-table.json 'WASP command table'
-grab 'wasp-link*.html'           04-tracker/gesture-link/index.html                'WASP Gesture Link'
-grab 'wasp_link*.py'             04-tracker/gesture-link/wasp_link.py              'WASP Gesture Link - relay'
-grab 'wasp_link_test*.py'        04-tracker/gesture-link/test_link.py              'import wasp_link'
-grab 'wasp-requirements*.sysml'  00-requirements/wasp-requirements.sysml           'package WASP'
-grab 'wasp_budget*.py'           01-simulation/wasp_budget.py                      'WASP micro (1S brushed)'
-grab 'wasp_sim*.py'              01-simulation/wasp_sim.py                         'physics model and altitude step test'
-grab 'wasp_sim*.m'               01-simulation/wasp_sim.m                          'physics model and altitude step test'
-grab 'wasp_attitude*.py'         01-simulation/wasp_attitude.py                    'attitude (roll and pitch) model'
-grab 'wasp_attitude*.m'          01-simulation/wasp_attitude.m                     'roll / pitch (attitude) model'
+grab 'index*.html'               antenna/gesture-studio/index.html              'WASP Gesture Studio'
+grab 'wasp-command-table*.json'  antenna/gesture-studio/wasp-command-table.json 'WASP command table'
+grab 'wasp-link*.html'           antenna/gesture-link/index.html                'WASP Gesture Link'
+grab 'wasp_link*.py'             antenna/gesture-link/wasp_link.py              'WASP Gesture Link - relay'
+grab 'wasp_link_test*.py'        antenna/gesture-link/test_link.py              'import wasp_link'
+grab 'wasp-requirements*.sysml'  requirements/wasp-requirements.sysml           'package WASP'
+grab 'wasp_budget*.py'           cocoon/flight/wasp_budget.py                      'WASP micro (1S brushed)'
+grab 'wasp_sim*.py'              cocoon/flight/wasp_sim.py                         'physics model and altitude step test'
+grab 'wasp_sim*.m'               cocoon/flight/wasp_sim.m                          'physics model and altitude step test'
+grab 'wasp_attitude*.py'         cocoon/flight/wasp_attitude.py                    'attitude (roll and pitch) model'
+grab 'wasp_attitude*.m'          cocoon/flight/wasp_attitude.m                     'roll / pitch (attitude) model'
 # the Link also reads the table from its own folder, so keep one copy beside it
-if [ -f 04-tracker/gesture-studio/wasp-command-table.json ] && [ -d 04-tracker/gesture-link ]; then
-  cp 04-tracker/gesture-studio/wasp-command-table.json 04-tracker/gesture-link/wasp-command-table.json
+if [ -f antenna/gesture-studio/wasp-command-table.json ] && [ -d antenna/gesture-link ]; then
+  cp antenna/gesture-studio/wasp-command-table.json antenna/gesture-link/wasp-command-table.json
 fi
 # README for the Link, written once
-if [ -d 04-tracker/gesture-link ] && [ ! -f 04-tracker/gesture-link/README.md ]; then
-cat > 04-tracker/gesture-link/README.md <<'MD'
+if [ -d antenna/gesture-link ] && [ ! -f antenna/gesture-link/README.md ]; then
+cat > antenna/gesture-link/README.md <<'MD'
 # WASP Gesture Link
 
 Turns hand and body gestures into two-byte commands and sends them to a simulated drone
 (later the real one).
 
-    python3 04-tracker/gesture-link/wasp_link.py        # opens http://127.0.0.1:8000
-    python3 04-tracker/gesture-link/test_link.py        # relay + simulator tests
+    python3 antenna/gesture-link/wasp_link.py        # opens http://127.0.0.1:8000
+    python3 antenna/gesture-link/test_link.py        # relay + simulator tests
 
 - `wasp_link.py` relay + simulated drone (standard library only)
 - `index.html` the page: camera, recognition, per-command confidence gates, arm and kill
@@ -52,15 +52,15 @@ Frame: `[code, code XOR 0xFF]`, heartbeat 0x01 at 10 Hz, no heartbeat for 0.5 s 
 Add `--udp host:port` to also forward frames to the real drone. Gesture recordings stay local
 (`wasp-gestures*.json` is in .gitignore).
 MD
-echo "  wrote    04-tracker/gesture-link/README.md"
+echo "  wrote    antenna/gesture-link/README.md"
 fi
 # never commit Python caches or private gesture recordings
 for pat in '__pycache__/' '*.pyc' 'wasp-gestures*.json' '.DS_Store'; do
   grep -qxF "$pat" .gitignore 2>/dev/null || echo "$pat" >> .gitignore
 done
 # keep the integrator limit fix (80 -> 300) if an older copy was downloaded again
-sed -i.bak -e 's/-80), 80);/-300), 300);/' 01-simulation/wasp_attitude.m 2>/dev/null; rm -f 01-simulation/wasp_attitude.m.bak
-sed -i.bak -e 's/-80, 80)/-300, 300)/' 01-simulation/wasp_attitude.py 2>/dev/null; rm -f 01-simulation/wasp_attitude.py.bak
+sed -i.bak -e 's/-80), 80);/-300), 300);/' cocoon/flight/wasp_attitude.m 2>/dev/null; rm -f cocoon/flight/wasp_attitude.m.bak
+sed -i.bak -e 's/-80, 80)/-300, 300)/' cocoon/flight/wasp_attitude.py 2>/dev/null; rm -f cocoon/flight/wasp_attitude.py.bak
 # update this script itself from a newer download (safe: copy then move, takes effect next run)
 new="$(ls -t "$DL"/wasp-sync*.sh 2>/dev/null | head -1)"
 if [ -n "$new" ] && grep -q 'wasp-sync' "$new" && ! cmp -s "$new" tools/wasp-sync.sh; then
