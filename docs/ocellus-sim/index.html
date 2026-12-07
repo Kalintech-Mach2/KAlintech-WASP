@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OCELLUS 2 room scan</title>
+<meta name="claude:search" content="An interactive 3D simulation of a home-built spinning triangulation lidar and its pan turret scanning a living room. The real CAD model spins and pans while a red laser beam sweeps the room and a point cloud builds up live, with speed controls, stats and a close-up view of the device. Similar to a lidar point-cloud viewer or a 3D scanner preview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: engineering demo from a small team, confident and exact.
+   IDEA: a lab bench readout: the instrument on the left of the screen, its live readings beside it.
+   PICTURE: the full 3D scene, room filling with points, close-up of the spinning head inset.
+   COLOUR and TYPE: WASP black #0e0f11 with amber #f5b301, laser red #e5322d; Chakra Petch titles, Inter text.
+   LAYOUT: title strip, big 3D figure, readout + controls row, then how-to-read and the spec numbers. */
+:root{color-scheme:dark;--bg:#0e0f11;--panel:#17191d;--line:#2a2d33;--ink:#eceae4;--mute:#a3a29c;--amb:#f5b301;--red:#e5322d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1320px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-bottom:12px}
+.top h1{font-size:clamp(30px,4.4vw,46px)}.top h1 b{color:var(--amb);font-weight:600}
+.top p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:4px 12px;white-space:nowrap}
+</style>
+<header class="band top">
+  <div><h1>OCELLUS 2 <b>scanning a room</b></h1>
+  <p>Our own lidar on the NECK turret, built from the real CAD. The head spins the laser in a vertical circle, NECK turns it 0.75° at a time, and the room fills in.</p></div>
+  <span class="tag">KAlintech · WASP</span>
+</header>
+
+<style>
+.fig{position:relative;height:clamp(420px,68vh,760px);margin:0 max(4vw,16px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#08090a}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.inset{position:absolute;right:12px;bottom:12px;width:min(34%,320px);aspect-ratio:1;border:1px solid #3a3d44;border-radius:10px;pointer-events:none}
+.inset span,.load{position:absolute;font-size:13px;color:var(--mute)}
+.inset span{left:10px;top:6px}
+.load{inset:0;display:grid;place-items:center;font-size:15px}
+@media(max-width:600px){.inset{width:42%}}
+</style>
+<div class="fig" id="fig"><canvas id="c"></canvas><div class="inset"><span>Close-up: the head and NECK</span></div><div class="load" id="load">Loading the CAD model…</div></div>
+
+<style>
+.ctl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stats div{background:var(--panel);padding:10px 12px}
+.stats small{display:block;font-size:13px;color:var(--mute)}
+.stats b{font:600 clamp(18px,2.2vw,24px)/1.2 "Chakra Petch",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:#4a4e57}button:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+button[aria-pressed=true]{background:var(--amb);color:#17130a;border-color:var(--amb)}
+.grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.grp>span{font-size:13px;color:var(--mute);margin-right:4px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--amb)}
+@media(max-width:860px){.ctl{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section class="band ctl">
+  <div>
+    <div class="stats">
+      <div><small>Points</small><b id="sPts">0</b></div>
+      <div><small>Pan angle</small><b id="sPan">0.0°</b></div>
+      <div><small>Slice</small><b id="sSl">0 / 240</b></div>
+      <div><small>Scan time</small><b id="sT">0:00</b></div>
+      <div><small>Time left</small><b id="sEta">4:12</b></div>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+  <div class="btns">
+    <button id="play" aria-pressed="true">Pause</button>
+    <button id="reset">Restart scan</button>
+    <div class="grp" id="speed"><span>Speed</span><button data-s="1">1×</button><button data-s="5">5×</button><button data-s="15" aria-pressed="true">15×</button><button data-s="60">60×</button></div>
+    <div class="grp"><span>Show</span><button id="ceil" aria-pressed="false">Ceiling</button><button id="room" aria-pressed="false">Real room</button><button id="col" aria-pressed="false">Colour by range</button></div>
+  </div>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:1px solid var(--line)}
+.how h2{font-size:24px;margin-bottom:10px}.how ul{margin:0;padding-left:20px}.how li{margin:6px 0;max-width:62ch}
+table{border-collapse:collapse;width:100%;font-size:15px}td{padding:7px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+@media(max-width:860px){.how{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band how">
+  <div>
+    <h2>What you are watching</h2>
+    <ul>
+      <li>The red line is the laser. It leaves the head 40 mm off the spin axis, the same as the real part, and each dot is where it came back from.</li>
+      <li>Two full spins per slice, then NECK steps 0.75° and waits 0.55 s for the head to settle. 240 slices cover the whole room in about 4 minutes.</li>
+      <li>Dots get noisier with distance (about ±6 mm at 1 m, ±25 mm at 2 m, ±100 mm at 4 m), the dark sofa disappears past 2.5 m, and the window lets the beam straight through. That's triangulation honestly simulated, not a perfect scan.</li>
+      <li>Drag to orbit, scroll or pinch to zoom. "Ceiling" is hidden by default so you can see in; "Real room" overlays what is actually there.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>The numbers it uses</h2>
+    <table>
+      <tr><td>Spin rate</td><td>4 rev/s</td></tr>
+      <tr><td>Samples</td><td>1,500 /s · 375 per spin</td></tr>
+      <tr><td>Range</td><td>0.12–5 m (dark 2.5 m)</td></tr>
+      <tr><td>Noise</td><td>3 mm + 6.25 mm × r²</td></tr>
+      <tr><td>Baseline · lens</td><td>80 mm · 16 mm</td></tr>
+      <tr><td>Pan step · drive</td><td>0.75° · 20T→60T belt</td></tr>
+    </table>
+    <p class="note">Sensor numbers come from our COMB simulator's OCELLUS 2 model. The room, furniture, person and dog are made-up sample content.</p>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="meshes.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const fig = $('fig'), canvas = $('c');
+// ---------------- scan model (OCELLUS 2 numbers)
+const REV_HZ = 4, FS = 1500, REVS = 2, SETTLE = 0.55, STEP = 0.75, NSL = 240;
+const SL_T = REVS / REV_HZ + SETTLE, TOTAL = NSL * SL_T, RMIN = 0.12, RMAX = 5, RDARK = 2.5, DROP = 0.02;
+const DEV = [-0.8, -0.9, 0.75];   // device base position in the room (on a table)
+// ---------------- room (sample content), analytic shapes for fast ray hits
+const ROOM = {min: [-3, -3.5, 0], max: [3, 3.5, 2.5]};
+const WIN = {x0: -1.8, x1: -0.6, z0: 0.9, z1: 2.0};   // glass in the +y wall: beam passes through
+const B = (x0, x1, y0, y1, z0, z1, dark) => ({k: 'b', min: [x0, y0, z0], max: [x1, y1, z1], dark});
+const objs = [
+  B(-1.3, -0.3, -1.3, -0.5, 0.71, 0.75), B(-1.28, -1.24, -1.28, -1.24, 0, 0.71), B(-0.34, -0.3, -1.28, -1.24, 0, 0.71), B(-1.28, -1.24, -0.56, -0.52, 0, 0.71), B(-0.34, -0.3, -0.56, -0.52, 0, 0.71),
+  B(0.8, 2.9, 2.4, 3.4, 0, 0.45, 1), B(0.8, 2.9, 3.1, 3.4, 0.45, 0.85, 1), B(0.8, 1.0, 2.4, 3.4, 0.45, 0.62, 1), B(2.7, 2.9, 2.4, 3.4, 0.45, 0.62, 1),
+  B(1.2, 2.4, 1.4, 2.0, 0.38, 0.42), B(1.22, 1.26, 1.42, 1.46, 0, 0.38), B(2.34, 2.38, 1.94, 1.98, 0, 0.38),
+  B(-2.95, -2.6, -1.0, 1.0, 0, 1.9),
+  {k: 'c', c: [1.0, 0.2], r: 0.17, z0: 0, z1: 1.45}, {k: 's', c: [1.0, 0.2, 1.58], r: 0.11},
+  B(-0.3, 0.4, 1.5, 1.75, 0.28, 0.55), {k: 's', c: [0.5, 1.62, 0.62], r: 0.1},
+  B(-0.25, -0.2, 1.52, 1.57, 0, 0.28), B(0.33, 0.38, 1.68, 1.73, 0, 0.28),
+  B(2.3, 2.95, -3.45, -2.6, 0, 0.9)
+];
+function hitBox(o, d, mn, mx) {
+  let t0 = -1e9, t1 = 1e9;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-12) { if (o[i] < mn[i] || o[i] > mx[i]) return 1e9; continue; }
+    let a = (mn[i] - o[i]) / d[i], b = (mx[i] - o[i]) / d[i];
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+    if (t0 > t1) return 1e9;
+  }
+  return t0 > 1e-6 ? t0 : 1e9;
+}
+function hitCyl(o, d, s) {
+  const ox = o[0] - s.c[0], oy = o[1] - s.c[1], a = d[0] * d[0] + d[1] * d[1];
+  if (a < 1e-12) return 1e9;
+  const b = 2 * (ox * d[0] + oy * d[1]), c = ox * ox + oy * oy - s.r * s.r, D = b * b - 4 * a * c;
+  if (D < 0) return 1e9;
+  const t = (-b - Math.sqrt(D)) / (2 * a), z = o[2] + t * d[2];
+  return t > 1e-6 && z >= s.z0 && z <= s.z1 ? t : 1e9;
+}
+function hitSph(o, d, s) {
+  const ox = o[0] - s.c[0], oy = o[1] - s.c[1], oz = o[2] - s.c[2];
+  const b = ox * d[0] + oy * d[1] + oz * d[2], c = ox * ox + oy * oy + oz * oz - s.r * s.r, D = b * b - c;
+  if (D < 0) return 1e9;
+  const t = -b - Math.sqrt(D);
+  return t > 1e-6 ? t : 1e9;
+}
+function cast(o, d) {   // -> [t, dark, glass]
+  let best = 1e9, dark = 0;
+  for (let i = 0; i < 3; i++) if (Math.abs(d[i]) > 1e-12) {
+    const t = ((d[i] > 0 ? ROOM.max[i] : ROOM.min[i]) - o[i]) / d[i];
+    if (t > 0 && t < best) best = t;
+  }
+  let glass = false;
+  const p = [o[0] + d[0] * best, o[1] + d[1] * best, o[2] + d[2] * best];
+  if (p[1] > ROOM.max[1] - 1e-6 && p[0] > WIN.x0 && p[0] < WIN.x1 && p[2] > WIN.z0 && p[2] < WIN.z1) glass = true;
+  for (const s of objs) {
+    const t = s.k === 'b' ? hitBox(o, d, s.min, s.max) : s.k === 'c' ? hitCyl(o, d, s) : hitSph(o, d, s);
+    if (t < best) { best = t; dark = s.dark ? 1 : 0; glass = false; }
+  }
+  return [best, dark, glass];
+}
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+// ---------------- three.js scene (z up, metres)
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x08090a);
+renderer.autoClear = false;
+const scene = new THREE.Scene();
+THREE.Object3D.DefaultUp.set(0, 0, 1);
+const cam = new THREE.PerspectiveCamera(50, 1, 0.01, 50); cam.up.set(0, 0, 1);
+cam.position.set(4.6, -5.6, 4.4);
+const ctrl = new THREE.OrbitControls(cam, canvas); ctrl.target.set(0, 0, 0.9); ctrl.enableDamping = true; ctrl.update();
+const icam = new THREE.PerspectiveCamera(32, 1, 0.005, 20); icam.up.set(0, 0, 1);
+scene.add(new THREE.HemisphereLight(0xfff6e0, 0x20232a, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(2, -3, 5); scene.add(sun);
+
+// floor grid + faint room outline (what the scanner knows nothing about)
+const grid = new THREE.GridHelper(7, 14, 0x2a2d33, 0x1a1c20); grid.rotation.x = Math.PI / 2; scene.add(grid);
+const truth = new THREE.Group(); truth.visible = false; scene.add(truth);
+const lineMat = new THREE.LineBasicMaterial({color: 0x6f7380, transparent: true, opacity: 0.55});
+const addBox = (mn, mx) => { const g = new THREE.BoxGeometry(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]); const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), lineMat); l.position.set((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2); truth.add(l); };
+addBox(ROOM.min, ROOM.max);
+for (const s of objs) {
+  if (s.k === 'b') addBox(s.min, s.max);
+  else if (s.k === 'c') { const l = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(s.r, s.r, s.z1 - s.z0, 12)), lineMat); l.rotation.x = Math.PI / 2; l.position.set(s.c[0], s.c[1], (s.z0 + s.z1) / 2); truth.add(l); }
+  else { const l = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(s.r, 1)), lineMat); l.position.set(...s.c); truth.add(l); }
+}
+addBox([WIN.x0, 3.49, WIN.z0], [WIN.x1, 3.5, WIN.z1]);
+
+// point cloud
+const MAXP = NSL * REVS * (FS / REV_HZ) + 2000;
+const pPos = new Float32Array(MAXP * 3), pCol = new Float32Array(MAXP * 3), pRng = new Float32Array(MAXP);
+const pg = new THREE.BufferGeometry();
+pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pg.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+pg.setDrawRange(0, 0);
+renderer.localClippingEnabled = true;
+const ceilCut = new THREE.Plane(new THREE.Vector3(0, 0, -1), 2.3);
+const cloud = new THREE.Points(pg, new THREE.PointsMaterial({size: 0.022, vertexColors: true, sizeAttenuation: true, clippingPlanes: [ceilCut]}));
+scene.add(cloud);
+let nP = 0, byRange = false;
+const stops = [[0, [0.18, 0.83, 0.75]], [0.5, [0.96, 0.70, 0.0]], [1, [1, 0.97, 0.92]]];
+function ramp(f, out, i) {
+  f = Math.min(1, Math.max(0, f));
+  for (let k = 1; k < stops.length; k++) if (f <= stops[k][0]) {
+    const [a, ca] = stops[k - 1], [b, cb] = stops[k], u = (f - a) / (b - a);
+    for (let j = 0; j < 3; j++) out[i + j] = ca[j] + (cb[j] - ca[j]) * u;
+    return;
+  }
+}
+const colourOf = i => ramp(byRange ? pRng[i] / RMAX : pPos[i * 3 + 2] / ROOM.max[2], pCol, i * 3);
+
+// beam
+const beamGeo = new THREE.BufferGeometry(); beamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const beam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({color: 0xff3b30}));
+scene.add(beam);
+const dot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), new THREE.MeshBasicMaterial({color: 0xff4a3d})); scene.add(dot);
+
+// device: static -> pan (about z) -> rotor (about x at ZAX), pinion counter-rotates
+const dev = new THREE.Group(); dev.position.set(...DEV); scene.add(dev);
+const pan = new THREE.Group(); dev.add(pan);
+let rotor = new THREE.Group(), pinion = new THREE.Group(), ZAX = 0.0845, LASER = [0, 0.012, 0.04];
+pan.add(rotor); pan.add(pinion);
+
+async function loadMeshes() {
+  const bin = atob(window.OCELLUS_MESHES), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const buf = u8.buffer;
+  const hl = new DataView(buf).getUint32(0, true);
+  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  const base = 4 + hl, sc = meta.scale * 0.001;
+  ZAX = meta.zax * 0.001; LASER = meta.laser.map(v => v * 0.001);
+  rotor.position.set(0, 0, ZAX); pinion.position.set(0, 0, meta.motor_z * 0.001);
+  for (const p of meta.parts) {
+    const q = new Int16Array(buf, base + p.voff, p.nv * 3), pos = new Float32Array(p.nv * 3);
+    for (let i = 0; i < pos.length; i++) pos[i] = q[i] * sc;
+    const idx = p.i32 ? new Uint32Array(buf, base + p.ioff, p.ni) : new Uint16Array(buf, base + p.ioff, p.ni);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: p.color, roughness: 0.6, metalness: p.color === '#c9ccd2' ? 0.6 : 0.05, flatShading: false}));
+    ({rotor, pinion, pan, static: dev})[p.group].add(m);
+  }
+}
+
+// ---------------- simulation clock
+let T = 0, speed = 15, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, nextSample = 0;
+const panAt = t => { const k = Math.min(NSL - 1, Math.floor(t / SL_T)), u = t - k * SL_T, spin = REVS / REV_HZ; return k * STEP + (u > spin && k < NSL - 1 ? STEP * (1 - Math.cos(Math.PI * Math.min(1, (u - spin) / SETTLE))) / 2 : 0); };
+function beamAt(t, psiDeg) {
+  const a = 2 * Math.PI * REV_HZ * t, ps = psiDeg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(ps), sp = Math.sin(ps);
+  const ly = LASER[1] * ca - LASER[2] * sa, lz = LASER[1] * sa + LASER[2] * ca + ZAX;
+  return {o: [DEV[0] + ly * sp, DEV[1] + ly * cp, DEV[2] + lz], d: [ca * sp, ca * cp, sa], a, ps};
+}
+function sample(t) {
+  const k = Math.floor(t / SL_T); if (k >= NSL || t - k * SL_T > REVS / REV_HZ || nP >= MAXP) return null;
+  const b = beamAt(t, k * STEP), [tr, dark, glass] = cast(b.o, b.d);
+  if (glass || tr < RMIN || tr > (dark ? RDARK : RMAX) || Math.random() < DROP) return b;
+  const r = tr + gauss() * (3 + 6.25 * tr * tr) * 1e-3;
+  const i = nP++;
+  pPos[i * 3] = b.o[0] + b.d[0] * r; pPos[i * 3 + 1] = b.o[1] + b.d[1] * r; pPos[i * 3 + 2] = b.o[2] + b.d[2] * r; pRng[i] = r;
+  colourOf(i);
+  return b;
+}
+function step(dt) {
+  const T1 = Math.min(TOTAL, T + dt * speed);
+  let last = null, n = 0;
+  while (nextSample < T1 && n < 40000) { last = sample(nextSample) || last; nextSample += 1 / FS; n++; }
+  if (n) { pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true; pg.setDrawRange(0, nP); }
+  T = T1;
+  const b = beamAt(T, panAt(T));
+  rotor.rotation.x = b.a % (2 * Math.PI); pinion.rotation.x = -rotor.rotation.x; pan.rotation.z = -b.ps;
+  const spinning = T < TOTAL && (T - Math.floor(T / SL_T) * SL_T) <= REVS / REV_HZ;
+  const [tr, dark, glass] = cast(b.o, b.d), len = glass ? 5 : Math.min(tr, 6);
+  const arr = beamGeo.attributes.position.array; arr.set(b.o, 0); arr.set([b.o[0] + b.d[0] * len, b.o[1] + b.d[1] * len, b.o[2] + b.d[2] * len], 3);
+  beamGeo.attributes.position.needsUpdate = true;
+  beam.visible = dot.visible = spinning; dot.position.set(arr[3], arr[4], arr[5]);
+}
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function stats() {
+  $('sPts').textContent = nP.toLocaleString('en-GB');
+  $('sPan').textContent = panAt(T).toFixed(1) + '°';
+  $('sSl').textContent = `${Math.min(NSL, Math.floor(T / SL_T) + (T >= TOTAL ? 0 : 1))} / ${NSL}`;
+  $('sT').textContent = fmt(T); $('sEta').textContent = fmt(TOTAL - T);
+  $('prog').style.width = (100 * T / TOTAL).toFixed(1) + '%';
+}
+
+// ---------------- render loop with inset close-up
+function size() {
+  const w = fig.clientWidth, h = fig.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(size); ro.observe(fig); size();
+let prev = performance.now(), orbit = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (playing && T < TOTAL) step(dt);
+  if (T >= TOTAL && playing) { playing = false; $('play').textContent = 'Play'; $('play').setAttribute('aria-pressed', 'false'); }
+  stats(); ctrl.update();
+  const w = fig.clientWidth, h = fig.clientHeight;
+  renderer.setViewport(0, 0, w, h); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, cam);
+  const iw = Math.round(Math.min(w * (w < 600 ? 0.42 : 0.34), 320)), m = 12;
+  renderer.setScissorTest(true); renderer.setViewport(w - iw - m, m, iw, iw); renderer.setScissor(w - iw - m, m, iw, iw);
+  renderer.setClearColor(0x121418); renderer.clear();
+  orbit += dt * 0.25;
+  const c = [DEV[0] + 0.36 * Math.sin(orbit + 0.8), DEV[1] - 0.36 * Math.cos(orbit + 0.8), DEV[2] + 0.2];
+  icam.position.set(...c); icam.aspect = 1; icam.updateProjectionMatrix(); icam.lookAt(DEV[0], DEV[1], DEV[2] + 0.07);
+  cloud.material.size = 0.006; renderer.render(scene, icam); cloud.material.size = 0.022;
+  renderer.setClearColor(0x08090a);
+  requestAnimationFrame(frame);
+}
+
+// ---------------- controls
+const press = (el, on) => el.setAttribute('aria-pressed', on ? 'true' : 'false');
+$('play').onclick = () => { if (T >= TOTAL) $('reset').onclick(); playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; press($('play'), playing); };
+$('reset').onclick = () => { T = 0; nextSample = 0; nP = 0; pg.setDrawRange(0, 0); playing = true; $('play').textContent = 'Pause'; press($('play'), true); };
+for (const b of $('speed').querySelectorAll('button')) b.onclick = () => { speed = +b.dataset.s; for (const o of $('speed').querySelectorAll('button')) press(o, o === b); };
+$('ceil').onclick = () => { const on = !cloud.material.clippingPlanes.length; cloud.material.clippingPlanes = on ? [] : [ceilCut]; cloud.material.needsUpdate = true; press($('ceil'), on); };
+$('room').onclick = () => { truth.visible = !truth.visible; press($('room'), truth.visible); };
+$('col').onclick = () => { byRange = !byRange; press($('col'), byRange); for (let i = 0; i < nP; i++) colourOf(i); pg.attributes.color.needsUpdate = true; };
+if (!playing) { $('play').textContent = 'Play'; press($('play'), false); }
+
+loadMeshes().then(() => { $('load').remove(); requestAnimationFrame(frame); })
+  .catch(e => { $('load').textContent = 'Could not load the CAD model: ' + e.message; });
+}
+</script>
+</body>
+</html>
