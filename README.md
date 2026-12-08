@@ -24,6 +24,7 @@ the same job.
 | [**SENTRY**](sentry) | radar tracker: finds, tracks and scores anything moving | guard wasps watch the nest entrance | working in simulation |
 | [**COMB**](comb) | 3D room mapping | the comb is the structure of the nest | working in simulation, with our own lidar too |
 | [**QUEEN**](queen) | the brain: radar points the lidar, lidar decides what things are | the queen runs the nest | working in simulation |
+| [**HUMM**](humm) | **Wi-Fi sensing through walls**: an ESP32 reads the Wi-Fi channel and tells empty, moving or still (breathing) | a wasp nest hums when it's alive | firmware written, detector tested on an emulator, hardware next |
 | [**NECK**](neck) | the turret the sensors sit on | a wasp turns its head to look | modelled, firmware written, not built |
 | [**COCOON**](cocoon) | simulators and emulators for all of the above | where the wasp grows before it's real | flight sim and sensor simulators done |
 
@@ -61,7 +62,7 @@ work, is in [docs/engineering-notes.md](docs/engineering-notes.md).
 ```
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python3 -m pytest                       # 97 tests across SENTRY, COMB, QUEEN, OCELLUS and ANTENNA
+python3 -m pytest                       # 105 tests across SENTRY, COMB, QUEEN, OCELLUS, HUMM and ANTENNA
 python3 queen/server.py                 # then open http://localhost:8002
 ```
 Each folder's README has its own commands. The flight simulation runs with

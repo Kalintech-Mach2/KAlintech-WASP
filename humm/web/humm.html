@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KAlintech HUMM</title>
+<style>
+:root{--bg:#0e0f11;--panel:#17191d;--line:#2a2d33;--ink:#eceae4;--mute:#a3a29c;--amb:#f5b301;--teal:#2dd4bf;--red:#e5322d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:18px}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:28px;font-weight:600}h1 b{color:var(--amb);font-weight:600}
+.sub{color:var(--mute);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.state{display:grid;place-items:center;text-align:center;min-height:200px}
+.badge{font-size:44px;font-weight:700;letter-spacing:.02em;line-height:1}
+.badge.empty{color:#8b8f98}.badge.moving{color:var(--amb)}.badge.still{color:var(--teal)}.badge.calibrating,.badge.uncalibrated{color:#c9c6bd;font-size:30px}
+.why{color:var(--mute);margin-top:8px;min-height:1.5em}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.stats small{display:block;color:var(--mute);font-size:12px}.stats b{font-size:18px;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;border-radius:8px;background:#0a0b0c}
+h2{font-size:15px;margin:0 0 8px;font-weight:600;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+button,select{font:inherit;min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:#1f2227;color:var(--ink);cursor:pointer}
+button:hover{border-color:#4a4e57}button.primary{background:var(--amb);color:#17130a;border-color:var(--amb)}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main>
+<header><h1>HUMM <b>Wi-Fi sensing</b></h1><span class="sub" id="src">connecting…</span></header>
+<div class="top">
+  <div class="card state"><div><div class="badge" id="badge">…</div><div class="why" id="why"></div></div></div>
+  <div class="card"><h2>Motion score, last 60 s (amber line = "moving" threshold)</h2><canvas id="mc" height="190"></canvas>
+    <div class="stats">
+      <div><small>CSI frames /s</small><b id="rate">–</b></div>
+      <div><small>Signal (RSSI)</small><b id="rssi">–</b></div>
+      <div><small>Wi-Fi channel</small><b id="ch">–</b></div>
+      <div><small>Breathing</small><b id="br">–</b></div>
+    </div></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Channel waterfall: 52 subcarriers (up) over the last 3 s (across). Movement makes it shimmer.</h2><canvas id="wf" height="180"></canvas>
+  <div class="row"><button class="primary" id="cal">Calibrate (house empty, 30 s)</button>
+  <label class="sub">Ping rate <select id="rt"><option>50</option><option selected>100</option><option>150</option></select> Hz</label></div>
+  <p class="note">HUMM sees through walls but not where you are: one ESP32 tells "empty / moving / still". Calibrate with nobody home and nobody moving near the router.</p>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const say={empty:"Empty",moving:"Moving",still:"Someone still",calibrating:"Calibrating",uncalibrated:"Not calibrated"};
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);return d}
+async function j(u,o){const r=await fetch(u,o);return r.json()}
+function drawMotion(s){
+  const c=$('mc'),d=fit(c),g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
+  const h=s.history;if(!h.length)return;const t1=h[h.length-1][0],t0=t1-60;
+  const top=Math.max(s.on||0,...h.map(p=>p[1]))*1.15||1;
+  const X=t=>(t-t0)/60*W,Y=v=>H-v/top*H*0.95;
+  if(s.on){g.strokeStyle='#f5b301';g.setLineDash([6*d,5*d]);g.beginPath();g.moveTo(0,Y(s.on));g.lineTo(W,Y(s.on));g.stroke();g.setLineDash([])}
+  g.strokeStyle='#eceae4';g.lineWidth=1.6*d;g.beginPath();h.forEach((p,i)=>{if(p[0]<t0)return;i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1]))});g.stroke();
+}
+function col(v){const t=v/255;return[Math.round(20+235*Math.min(1,t*1.3)),Math.round(30+170*t),Math.round(60+40*(1-t))]}
+function drawWf(w){
+  const c=$('wf');fit(c);const g=c.getContext('2d');if(!w.rows){g.clearRect(0,0,c.width,c.height);return}
+  const b=Uint8Array.from(atob(w.data),ch=>ch.charCodeAt(0)),img=g.createImageData(w.rows,w.cols);
+  for(let r=0;r<w.rows;r++)for(let k=0;k<w.cols;k++){const v=b[r*w.cols+k],[R,G,B]=col(v),i=((w.cols-1-k)*w.rows+r)*4;img.data[i]=R;img.data[i+1]=G;img.data[i+2]=B;img.data[i+3]=255}
+  const o=document.createElement('canvas');o.width=w.rows;o.height=w.cols;o.getContext('2d').putImageData(img,0,0);
+  g.imageSmoothingEnabled=false;g.drawImage(o,0,0,c.width,c.height);
+}
+async function tick(){
+  try{
+    const s=await j('/api/state');
+    $('src').textContent=s.emulated?`emulator · true activity: ${s.truth}`:(s.connected?'ESP32 live':'ESP32 · waiting for Wi-Fi');
+    const b=$('badge');b.textContent=say[s.state]||s.state;b.className='badge '+s.state;
+    $('why').textContent=s.state==='calibrating'?`keep everyone away · ${Math.ceil(s.calibrating_left)} s`:s.state==='still'?(s.breath_bpm?`breathing about ${Math.round(s.breath_bpm)} /min`:'no movement yet, listening for breathing'):s.state==='moving'?'someone is moving':s.state==='empty'?'no one moving, no breathing':'press Calibrate with the house empty';
+    $('rate').textContent=s.rate??'–';$('rssi').textContent=s.rssi!=null?s.rssi+' dBm':'–';$('ch').textContent=s.channel??'–';$('br').textContent=s.breath_bpm?Math.round(s.breath_bpm)+' /min':'–';
+    drawMotion(s);drawWf(await j('/api/waterfall'));
+  }catch(e){$('src').textContent='server not responding'}
+  setTimeout(tick,250);
+}
+$('cal').onclick=()=>fetch('/api/cmd',{method:'POST',body:JSON.stringify({cmd:'calibrate',seconds:30})});
+$('rt').onchange=e=>fetch('/api/cmd',{method:'POST',body:JSON.stringify({cmd:'rate',hz:+e.target.value})});
+tick();
+}
+</script></body></html>
